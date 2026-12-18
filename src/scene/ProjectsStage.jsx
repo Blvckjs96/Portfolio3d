@@ -29,7 +29,7 @@ export default function ProjectsStage({ index }) {
       {SCREENS.map((s, i) => (
         <group key={s.title} ref={(el) => (refs.current[i] = el)} position={[0, 1.9, 5]}>
           <mesh geometry={geo} rotation={[0, Math.PI, 0]}>
-            <meshBasicMaterial map={textures[i]} side={THREE.DoubleSide} toneMapped={false} transparent opacity={0.92} />
+            <meshBasicMaterial map={textures[i]} side={THREE.DoubleSide} toneMapped={false} transparent opacity={0.16} />
           </mesh>
         </group>
       ))}

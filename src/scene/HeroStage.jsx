@@ -57,7 +57,7 @@ function Core() {
     <group ref={group} position={CORE}>
       <mesh>
         <icosahedronGeometry args={[0.62, 3]} />
-        <meshStandardMaterial color="#f4fbff" metalness={1} roughness={0.04} envMapIntensity={5} />
+        <meshPhysicalMaterial color="#f4fbff" metalness={1} roughness={0.04} envMapIntensity={8} iridescence={1} iridescenceIOR={1.6} iridescenceThicknessRange={[200, 700]} clearcoat={1} />
       </mesh>
       <mesh ref={inner}>
         <sphereGeometry args={[0.42, 24, 24]} />
@@ -65,15 +65,15 @@ function Core() {
       </mesh>
       <mesh>
         <sphereGeometry args={[0.95, 48, 48]} />
-        <MeshTransmissionMaterial thickness={0.2} roughness={0} color="#ffffff" chromaticAberration={1.1} anisotropicBlur={0.25} ior={1.15} distortion={0} temporalDistortion={0} resolution={512} samples={10} backside={false} transmission={0.85} />
+        <MeshTransmissionMaterial thickness={0.2} roughness={0} color="#ffffff" chromaticAberration={2.4} anisotropicBlur={0.25} ior={1.25} distortion={0} temporalDistortion={0} resolution={512} samples={10} backside={false} transmission={0.85} />
       </mesh>
       <mesh ref={ring1} rotation={[1.2, 0, 0]}>
         <torusGeometry args={[1.25, 0.03, 16, 160]} />
-        <meshStandardMaterial color="#f4fbff" metalness={1} roughness={0.05} envMapIntensity={5} emissive={TEAL} emissiveIntensity={0.6} />
+        <meshStandardMaterial color="#f4fbff" metalness={1} roughness={0.05} envMapIntensity={8} emissive={TEAL} emissiveIntensity={1.0} />
       </mesh>
       <mesh ref={ring2} rotation={[0, 0.8, 0.9]}>
         <torusGeometry args={[1.5, 0.022, 16, 160]} />
-        <meshStandardMaterial color="#f4fbff" metalness={1} roughness={0.05} envMapIntensity={5} emissive={TEAL} emissiveIntensity={0.5} />
+        <meshStandardMaterial color="#f4fbff" metalness={1} roughness={0.05} envMapIntensity={8} emissive={TEAL} emissiveIntensity={0.9} />
       </mesh>
       {/* HDR halo: passes the bloom threshold so the core reads as a light source */}
       <mesh>

@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import Alert from "../components/Alert";
-import { Particles } from "../components/Particles";
 import Turnstile from "../components/Turnstile";
 
 const TYPES = [
@@ -16,7 +15,6 @@ const HINT = {
 };
 
 const Contact = ({ leadType, onLeadType }) => {
-  const reduced = useReducedMotion();
   const [token, setToken] = useState("");
   const [formData, setFormData] = useState({ name: "", email: "", company: "", message: "", hp_url: "" });
   const [isSending, setIsSending] = useState(false);
@@ -65,16 +63,6 @@ const Contact = ({ leadType, onLeadType }) => {
 
   return (
     <section className="relative flex items-center c-space section-spacing" id="contact">
-      {!reduced && (
-        <Particles
-          className="absolute inset-0 -z-50"
-          quantity={100}
-          ease={80}
-          color={"#ffffff"}
-          refresh
-        />
-      )}
-
       {/* Alert lives outside the card so it's always fixed to the viewport */}
       <AnimatePresence>
         {showAlert && <Alert key="contact-alert" type={alertType} text={alertMessage} />}

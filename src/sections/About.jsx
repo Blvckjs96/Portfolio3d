@@ -21,7 +21,7 @@ const About = () => {
               <Icon icon={User} size={56} strokeWidth={1.25} />
             </LiquidGlass>
           )}
-          {PHOTO && <img src={PHOTO} alt="Jason Nguyen" className="absolute inset-y-0 right-0 object-cover w-2/5 h-full opacity-90 [mask-image:linear-gradient(to_left,black_55%,transparent)]" />}
+          {PHOTO && <img src={PHOTO} alt="Jason Nguyen" className="absolute inset-y-0 right-0 object-cover object-[50%_25%] w-2/5 h-full opacity-95 [mask-image:linear-gradient(to_left,black_60%,transparent)]" />}
           <div className="z-10 md:max-w-[60%]">
             <p className="headtext">Hi, I'm Jason Nguyen</p>
             <p className="subtext">

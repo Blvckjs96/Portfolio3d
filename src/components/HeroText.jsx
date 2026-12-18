@@ -1,102 +1,48 @@
-import { FlipWords } from "./FlipWords";
-import { motion, useMotionValue, useSpring, useTransform, useScroll } from "framer-motion";
+import { motion } from "framer-motion";
 
-const HeroText = () => {
-  const words = ["Secure", "Modern", "Scalable"];
-  const variants = {
-    hidden: { opacity: 0, x: -50 },
-    visible: { opacity: 1, x: 0 },
-  };
+const variants = {
+  hidden: { opacity: 0, y: 16 },
+  visible: { opacity: 1, y: 0 },
+};
+
+const Reveal = ({ delay, className, children, as: Tag = "p" }) => {
+  const M = motion[Tag];
   return (
-    <div className="z-10 mt-20 text-center md:mt-40 md:text-left rounded-3xl bg-clip-text">
-      {/* Desktop View */}
-      <div className="flex-col hidden md:flex c-space">
-        <motion.h1
-          className="text-4xl font-medium"
-          variants={variants}
-          initial="hidden"
-          animate="visible"
-          transition={{ delay: 1 }}
-        >
-          Hi I'm Jason
-        </motion.h1>
-        <div className="flex flex-col items-start">
-          <motion.p
-            className="text-5xl font-medium text-neutral-300"
-            variants={variants}
-            initial="hidden"
-            animate="visible"
-            transition={{ delay: 1.2 }}
-          >
-            A Full-stack Developer <br /> Building
-          </motion.p>
-          <motion.div
-            variants={variants}
-            initial="hidden"
-            animate="visible"
-            transition={{ delay: 1.5 }}
-          >
-            <FlipWords
-              words={words}
-              className="font-black text-white text-8xl"
-            />
-          </motion.div>
-          <motion.p
-            className="text-4xl font-medium text-neutral-300"
-            variants={variants}
-            initial="hidden"
-            animate="visible"
-            transition={{ delay: 1.8 }}
-          >
-            Web Solutions
-          </motion.p>
-        </div>
-      </div>
-      {/* Mobile View */}
-      <div className="flex flex-col space-y-6 md:hidden">
-        <motion.p
-          className="text-4xl font-medium"
-          variants={variants}
-          initial="hidden"
-          animate="visible"
-          transition={{ delay: 1 }}
-        >
-          Hi,I'm Jason
-        </motion.p>
-        <div>
-          <motion.p
-            className="text-5xl font-black text-neutral-300"
-            variants={variants}
-            initial="hidden"
-            animate="visible"
-            transition={{ delay: 1.2 }}
-          >
-            Building
-          </motion.p>
-          <motion.div
-            variants={variants}
-            initial="hidden"
-            animate="visible"
-            transition={{ delay: 1.5 }}
-          >
-            <FlipWords
-              words={words}
-              className="font-bold text-white text-7xl"
-            />
-          </motion.div>
-          <motion.p
-            className="text-4xl font-black text-neutral-300"
-            variants={variants}
-            initial="hidden"
-            animate="visible"
-            transition={{ delay: 1.8 }}
-          >
-            Web Applications
-          </motion.p>
-        </div>
-      </div>
-    </div>
+    <M className={className} variants={variants} initial="hidden" animate="visible" transition={{ delay, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
+      {children}
+    </M>
   );
 };
+
+const HeroText = () => (
+  <div className="z-10 mt-24 text-center md:mt-40 md:text-left c-space max-w-3xl [text-shadow:0_1px_10px_rgba(0,0,0,0.85)]">
+    <Reveal delay={0.2} className="console-label text-aqua">
+      Jason Nguyen · Texas
+    </Reveal>
+    <Reveal as="h1" delay={0.35} className="mt-4 text-4xl font-semibold leading-[1.05] tracking-tight text-balance sm:text-5xl md:text-7xl">
+      Full-stack developer building AI that asks before it acts.
+    </Reveal>
+    <Reveal delay={0.55} className="mt-6 text-base text-neutral-300 sm:text-lg text-pretty max-w-xl mx-auto md:mx-0">
+      Web and desktop apps with AI inside them: retrieval over documents, voice and streaming chat. AI proposes, a person decides, then the software acts.
+    </Reveal>
+    <motion.div
+      className="flex flex-wrap justify-center gap-3 mt-8 md:justify-start"
+      variants={variants}
+      initial="hidden"
+      animate="visible"
+      transition={{ delay: 0.75, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <a href="#hiring" className="px-5 py-3 rounded-md bg-radial from-lavender to-royal hover-animation">
+        Hiring
+      </a>
+      <a href="#work-with-me" className="px-5 py-3 border rounded-md border-white/25 bg-black/30 backdrop-blur hover:bg-white/10 duration-200">
+        Work with me
+      </a>
+      <a href="#projects" className="px-3 py-3 text-neutral-300 underline underline-offset-4 hover:text-white">
+        See projects
+      </a>
+    </motion.div>
+  </div>
+);
 
 export default HeroText;

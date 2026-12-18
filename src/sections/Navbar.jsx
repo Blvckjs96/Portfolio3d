@@ -1,10 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Home, User, Mail } from "lucide-react";
+import { FolderOpen, User, Briefcase, Hammer, Mail, History } from "lucide-react";
 
 const NAV_LINKS = [
-  { label: "Home", href: "#home", section: "home", Icon: Home },
+  { label: "Projects", href: "#projects", section: "projects", Icon: FolderOpen },
   { label: "About", href: "#about", section: "about", Icon: User },
+  { label: "Experience", href: "#experience", section: "experience", Icon: History },
+  { label: "Hiring", href: "#hiring", section: "hiring", Icon: Briefcase },
+  { label: "Work with me", href: "#work-with-me", section: "work-with-me", Icon: Hammer },
   { label: "Contact", href: "#contact", section: "contact", Icon: Mail },
 ];
 
@@ -17,18 +20,18 @@ const PILL = {
 
 const GLASS = {
   large: {
-    bg: "linear-gradient(135deg, rgba(255,255,255,0.13) 0%, rgba(3,4,18,0.18) 100%)",
+    bg: "linear-gradient(135deg, rgba(255,255,255,0.13) 0%, rgba(16,19,20,0.18) 100%)",
     shadow: "0 8px 40px rgba(0,0,0,0.25), inset 0 1.5px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(0,0,0,0.12)",
   },
   small: {
-    bg: "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(3,4,18,0.58) 100%)",
+    bg: "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(16,19,20,0.58) 100%)",
     shadow: "0 4px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -1px 0 rgba(0,0,0,0.18)",
   },
 };
 
 function NavLinks({ activeSection, compact, onLinkClick }) {
   return (
-    <nav className="hidden sm:flex items-center gap-0.5">
+    <nav className="hidden md:flex items-center gap-0.5">
       {NAV_LINKS.map(({ label, href, section }) => {
         const isActive = activeSection === section;
         return (
@@ -55,7 +58,7 @@ function NavLinks({ activeSection, compact, onLinkClick }) {
 /* Icon-only nav — large phones (390px–639px) */
 function IconNav({ activeSection, onLinkClick }) {
   return (
-    <nav className="hidden min-[390px]:flex sm:hidden items-center gap-0.5">
+    <nav className="hidden min-[390px]:flex md:hidden items-center gap-0.5">
       {NAV_LINKS.map(({ label, href, section, Icon }) => {
         const isActive = activeSection === section;
         return (
@@ -167,7 +170,7 @@ const Navbar = () => {
             style={{
               backdropFilter: "blur(20px) saturate(180%)",
               WebkitBackdropFilter: "blur(20px) saturate(180%)",
-              background: "rgba(3, 4, 18, 0.45)",
+              background: "rgba(16, 19, 20, 0.55)",
             }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -176,8 +179,8 @@ const Navbar = () => {
           >
             <div className="mx-auto max-w-7xl c-space">
               <div className="flex items-center justify-between py-3">
-                <a href="/" className="text-[15px] font-bold text-white">
-                  Jason
+                <a href="#home" className="text-[15px] font-bold text-white">
+                  JasonNgDev
                 </a>
                 <button
                   onClick={() => setIsOpen((v) => !v)}
@@ -198,7 +201,7 @@ const Navbar = () => {
             <AnimatePresence>
               {isOpen && (
                 <motion.div
-                  className="sm:hidden"
+                  className="md:hidden"
                   initial={{ opacity: 0, y: -8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
@@ -229,7 +232,7 @@ const Navbar = () => {
             <div className="pointer-events-auto relative flex flex-col items-center">
               {/* Morphing pill */}
               <motion.div
-                className="flex items-center rounded-full border border-white/[0.18] min-w-[160px] sm:min-w-0 justify-between sm:justify-start"
+                className="flex items-center rounded-full border border-white/[0.18] min-w-[160px] md:min-w-0 justify-between md:justify-start"
                 initial={false}
                 animate={{
                   paddingLeft: cfg.px,
@@ -247,10 +250,10 @@ const Navbar = () => {
                   transition: "background 0.45s cubic-bezier(0.16,1,0.3,1), box-shadow 0.45s cubic-bezier(0.16,1,0.3,1)",
                 }}
               >
-                <a href="/" className="font-bold text-[13px] text-white shrink-0">
-                  Jason
+                <a href="#home" className="font-bold text-[13px] text-white shrink-0">
+                  JasonNgDev
                 </a>
-                <div className="hidden sm:block h-3.5 w-px bg-white/10 shrink-0" />
+                <div className="hidden md:block h-3.5 w-px bg-white/10 shrink-0" />
                 {/* Desktop: text labels */}
                 <NavLinks
                   activeSection={activeSection}
@@ -280,11 +283,11 @@ const Navbar = () => {
               <AnimatePresence>
                 {isOpen && (
                   <motion.div
-                    className="sm:hidden absolute top-full mt-2 min-w-[170px] rounded-2xl border border-white/[0.18] overflow-hidden"
+                    className="md:hidden absolute top-full mt-2 min-w-[170px] rounded-2xl border border-white/[0.18] overflow-hidden"
                     style={{
                       backdropFilter: "blur(40px) saturate(250%) brightness(1.1)",
                       WebkitBackdropFilter: "blur(40px) saturate(250%) brightness(1.1)",
-                      background: "linear-gradient(135deg, rgba(255,255,255,0.13) 0%, rgba(3,4,18,0.55) 100%)",
+                      background: "linear-gradient(135deg, rgba(255,255,255,0.13) 0%, rgba(16,19,20,0.55) 100%)",
                       boxShadow: "0 8px 32px rgba(0,0,0,0.35), inset 0 1.5px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(0,0,0,0.12)",
                     }}
                     initial={{ opacity: 0, y: -8, scale: 0.95 }}

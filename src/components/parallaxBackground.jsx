@@ -1,11 +1,12 @@
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 
 const ParallaxBackground = () => {
+  const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll();
   const x = useSpring(scrollYProgress, { damping: 50 });
-  const mountain3Y = useTransform(x, [0, 0.5], ["0%", "70%"]);
-  const planetsX = useTransform(x, [0, 0.5], ["0%", "-20%"]);
-  const mountain2Y = useTransform(x, [0, 0.5], ["0%", "30%"]);
+  const mountain3Y = useTransform(x, [0, 0.5], reduced ? ["0%", "0%"] : ["0%", "70%"]);
+  const planetsX = useTransform(x, [0, 0.5], reduced ? ["0%", "0%"] : ["0%", "-20%"]);
+  const mountain2Y = useTransform(x, [0, 0.5], reduced ? ["0%", "0%"] : ["0%", "30%"]);
   const mountain1Y = useTransform(x, [0, 0.5], ["0%", "0%"]);
 
   return (

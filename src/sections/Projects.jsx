@@ -1,34 +1,39 @@
-import { useState } from "react";
-import Project from "../components/Project";
-import { myProjects } from "../constants";
-import { motion, useMotionValue, useSpring } from "framer-motion";
+import { featuredProjects } from "../constants";
+
 const Projects = () => {
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const springX = useSpring(x, { damping: 10, stiffness: 50 });
-  const springY = useSpring(y, { damping: 10, stiffness: 50 });
-  const handleMouseMove = (e) => {
-    x.set(e.clientX + 20);
-    y.set(e.clientY + 20);
-  };
-  const [preview, setPreview] = useState(null);
+  const [flagship, ...others] = featuredProjects;
   return (
-    <section
-      onMouseMove={handleMouseMove}
-      id="work" className="relative c-space section-spacing"
-    >
-      <h2 className="text-heading">My Projects</h2>
-      <div className="bg-gradient-to-r from-transparent via-neutral-700 to-transparent mt-12 h-[1px] w-full" />
-      {myProjects.map((project) => (
-        <Project key={project.id} {...project} setPreview={setPreview} />
-      ))}
-      {preview && (
-        <motion.img
-          className="fixed top-0 left-0 z-50 object-cover h-56 rounded-lg shadow-lg pointer-events-none w-80"
-          src={preview}
-          style={{ x: springX, y: springY }}
-        />
-      )}
+    <section id="projects" className="c-space section-spacing" aria-labelledby="projects-title">
+      <h2 id="projects-title" className="text-heading">Projects</h2>
+
+      <article className="p-6 mt-10 border rounded-2xl border-aqua/40 bg-navy md:p-10">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h3 className="text-3xl font-semibold">{flagship.title}</h3>
+          <span className="console-label text-aqua">Flagship · {flagship.status}</span>
+        </div>
+        <p className="max-w-2xl mt-4 text-lg text-neutral-300 text-pretty">{flagship.summary}</p>
+        <ul className="grid gap-3 mt-6 md:grid-cols-2">
+          {flagship.points.map((p) => (
+            <li key={p} className="flex gap-3 text-neutral-400">
+              <span className="mt-2 w-1.5 h-1.5 rounded-full bg-aqua shrink-0" aria-hidden="true" />
+              <span>{p}</span>
+            </li>
+          ))}
+        </ul>
+      </article>
+
+      <div className="grid gap-4 mt-4 md:grid-cols-2">
+        {others.map((p) => (
+          <article key={p.id} className="p-6 border rounded-2xl border-white/10 bg-navy">
+            <h3 className="text-2xl font-semibold">{p.title}</h3>
+            <p className="mt-1 console-label text-neutral-500">{p.status}</p>
+            <p className="mt-3 text-neutral-300">{p.summary}</p>
+            <ul className="mt-4 space-y-2 text-sm text-neutral-400">
+              {p.points.map((t) => <li key={t}>{t}</li>)}
+            </ul>
+          </article>
+        ))}
+      </div>
     </section>
   );
 };

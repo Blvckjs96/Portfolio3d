@@ -1,0 +1,21 @@
+{
+  // Phase 1 preview config. Nothing here is deployed: production still runs on Render.
+  "name": "jasonngdev",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "portfolio-leads",
+      // PLACEHOLDER: replace with the real id after `wrangler d1 create portfolio-leads` (Jason's account). Local dev ignores it.
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+  // Secrets, set with `wrangler secret put` (never commit values):
+  //   ADMIN_SECRET, CONTACT_TO_EMAIL, CONTACT_FROM_EMAIL, RESEND_API_KEY, TURNSTILE_SECRET
+}

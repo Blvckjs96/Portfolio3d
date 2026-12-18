@@ -1,10 +1,24 @@
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Alert from "../components/Alert";
 import { Particles } from "../components/Particles";
+import Turnstile from "../components/Turnstile";
 
-const Contact = () => {
-  const [formData, setFormData] = useState({ name: "", email: "", message: "", hp_url: "" });
+const TYPES = [
+  ["job", "A role / hiring"],
+  ["client", "A client project"],
+  ["other", "Something else"],
+];
+const HINT = {
+  job: "Tell me about the role and the team.",
+  client: "Describe what you want built and by when.",
+  other: "What would you like to talk about?",
+};
+
+const Contact = ({ leadType, onLeadType }) => {
+  const reduced = useReducedMotion();
+  const [token, setToken] = useState("");
+  const [formData, setFormData] = useState({ name: "", email: "", company: "", message: "", hp_url: "" });
   const [isSending, setIsSending] = useState(false);
   const [showAlert, setShowAlert] = useState(false);
   const [alertType, setAlertType] = useState("success");
@@ -31,13 +45,16 @@ const Contact = () => {
         body: JSON.stringify({
           from_name: formData.name,
           from_email: formData.email,
+          company: formData.company,
+          lead_type: leadType,
           message: formData.message,
           hp_url: formData.hp_url,
+          turnstile_token: token,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `Server error: ${res.status}`);
-      setFormData({ name: "", email: "", message: "", hp_url: "" });
+      setFormData({ name: "", email: "", company: "", message: "", hp_url: "" });
       showAlertMessage("success", "Message received. I'll reply by email.");
     } catch (err) {
       showAlertMessage("danger", err.message || "Something went wrong. Please try again.");
@@ -48,13 +65,15 @@ const Contact = () => {
 
   return (
     <section className="relative flex items-center c-space section-spacing" id="contact">
-      <Particles
-        className="absolute inset-0 -z-50"
-        quantity={100}
-        ease={80}
-        color={"#ffffff"}
-        refresh
-      />
+      {!reduced && (
+        <Particles
+          className="absolute inset-0 -z-50"
+          quantity={100}
+          ease={80}
+          color={"#ffffff"}
+          refresh
+        />
+      )}
 
       {/* Alert lives outside the card so it's always fixed to the viewport */}
       <AnimatePresence>
@@ -63,10 +82,11 @@ const Contact = () => {
 
       <div className="flex flex-col items-center justify-center max-w-md p-5 mx-auto border border-white/10 rounded-2xl bg-primary">
         <div className="flex flex-col items-start w-full gap-5 mb-10">
-          <h2 className="text-heading">Let's Talk</h2>
-          <p className="font-normal text-neutral-400">
-            Whether you're looking to build a new website, improve your existing
-            platform, or bring a unique project to life, I'm here to help.
+          <h2 className="text-heading">Contact</h2>
+          <p className="font-normal text-neutral-400">{HINT[leadType]}</p>
+          <p className="flex items-start gap-2 text-sm text-neutral-400">
+            <span className="mt-1.5 w-2 h-2 rounded-full bg-amber shrink-0" aria-hidden="true" />
+            I read every message myself. You'll get a confirmation on this page, not an automated email.
           </p>
         </div>
 
@@ -83,6 +103,18 @@ const Contact = () => {
             aria-hidden="true"
           />
 
+          <fieldset className="mb-5">
+            <legend className="field-label">I'm writing about</legend>
+            <div className="flex flex-wrap gap-2 mt-2">
+              {TYPES.map(([value, label]) => (
+                <label key={value} className={`px-3 py-1.5 text-sm border rounded-full cursor-pointer duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-aqua ${leadType === value ? "border-aqua text-aqua bg-aqua/10" : "border-white/15 text-neutral-400 hover:text-white"}`}>
+                  <input type="radio" name="lead_type" value={value} checked={leadType === value} onChange={() => onLeadType(value)} className="sr-only" disabled={isSending} />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
           <div className="mb-5">
             <label htmlFor="name" className="field-label">
               Full Name
@@ -93,7 +125,7 @@ const Contact = () => {
               type="text"
               maxLength={100}
               className="field-input field-input-focus disabled:opacity-50 disabled:cursor-not-allowed"
-              placeholder="John Doe"
+              placeholder="Your name"
               autoComplete="name"
               value={formData.name}
               onChange={handleChange}
@@ -112,11 +144,28 @@ const Contact = () => {
               type="email"
               maxLength={254}
               className="field-input field-input-focus disabled:opacity-50 disabled:cursor-not-allowed"
-              placeholder="john@example.com"
+              placeholder="you@company.com"
               autoComplete="email"
               value={formData.email}
               onChange={handleChange}
               required
+              disabled={isSending}
+            />
+          </div>
+
+          <div className="mb-5">
+            <label htmlFor="company" className="field-label">
+              Company <span className="text-neutral-500">(optional)</span>
+            </label>
+            <input
+              id="company"
+              name="company"
+              type="text"
+              maxLength={100}
+              className="field-input field-input-focus disabled:opacity-50 disabled:cursor-not-allowed"
+              autoComplete="organization"
+              value={formData.company}
+              onChange={handleChange}
               disabled={isSending}
             />
           </div>
@@ -131,13 +180,15 @@ const Contact = () => {
               rows="4"
               maxLength={3000}
               className="field-input field-input-focus disabled:opacity-50 disabled:cursor-not-allowed"
-              placeholder="Describe your project or idea..."
+              placeholder="A few lines is enough."
               value={formData.message}
               onChange={handleChange}
               required
               disabled={isSending}
             />
           </div>
+
+          <Turnstile onToken={setToken} />
 
           <button
             type="submit"

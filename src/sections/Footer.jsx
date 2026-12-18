@@ -16,7 +16,7 @@ const Footer = () => {
           </a>
         ))}
       </div>
-      <p>© 2026 Jason. All rights reserved.</p>
+      <p>© 2026 Jason Nguyen</p>
     </section>
   );
 };

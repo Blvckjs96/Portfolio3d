@@ -1,13 +1,16 @@
 /* stylelint-disable at-rule-no-unknown */
-@import url("https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300..800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300..800&family=Geist+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
 /* stylelint-enable at-rule-no-unknown */
 @theme {
-  --color-primary: #030412;
-  --color-midnight: #06091f;
-  --color-navy: #161a31;
-  --color-indigo: #1f1e39;
-  --color-storm: #282b4b;
+  --color-primary: #101314;
+  --color-midnight: #0c0f10;
+  --color-navy: #171b1d;
+  --color-indigo: #1a1f21;
+  --color-storm: #252b2e;
+  /* Human in the Loop: teal = AI / system, amber = Jason's approval. Amber is never decoration. */
+  --color-amber: #f5a524;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
   --color-aqua: #33c2cc;
   --color-mint: #57db96;
   --color-teal: #0c8a99;
@@ -51,7 +54,7 @@
   }
 }
 body {
-  background: #030412;
+  background: #101314;
   font-family: "Funnel Display", sans-serif;
   color: white;
   scroll-behavior: smooth;
@@ -138,4 +141,24 @@ body {
 
 .field-input-focus {
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20;
+}
+
+/* Human in the Loop */
+.console-label {
+  @apply font-mono text-xs tracking-wide uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.skip-link {
+  @apply absolute left-4 -top-20 z-[60] rounded-md bg-amber px-4 py-2 font-medium text-black focus:top-4;
 }

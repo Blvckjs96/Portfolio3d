@@ -1,11 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Home, User, Briefcase, Mail } from "lucide-react";
+import { Home, User, Mail } from "lucide-react";
 
 const NAV_LINKS = [
   { label: "Home", href: "#home", section: "home", Icon: Home },
   { label: "About", href: "#about", section: "about", Icon: User },
-  { label: "Work", href: "#work", section: "work", Icon: Briefcase },
   { label: "Contact", href: "#contact", section: "contact", Icon: Mail },
 ];
 

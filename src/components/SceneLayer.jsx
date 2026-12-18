@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { useReducedMotion } from "framer-motion";
 import { useMediaQuery } from "react-responsive";
 import SafeBoundary from "./SafeBoundary";
 import { hasWebGL } from "../lib/webgl";
@@ -13,7 +12,6 @@ const Poster = () => (
 );
 
 const SceneLayer = () => {
-  const reduced = useReducedMotion();
   const isMobile = useMediaQuery({ maxWidth: 767 });
   const [webgl] = useState(hasWebGL);
   const [mount, setMount] = useState(false);
@@ -32,7 +30,7 @@ const SceneLayer = () => {
         <SafeBoundary fallback={<Poster />}>
           <Suspense fallback={null}>
             <div className={`absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}>
-              <World reduced={Boolean(reduced)} isMobile={isMobile} onReady={() => setReady(true)} />
+              <World isMobile={isMobile} onReady={() => setReady(true)} />
             </div>
           </Suspense>
         </SafeBoundary>

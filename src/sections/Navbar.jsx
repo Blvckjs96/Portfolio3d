@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { FolderOpen, User, Briefcase, Hammer, Mail, History } from "lucide-react";
+import { FolderOpen, User, Hammer, Mail, History, Menu, X } from "lucide-react";
+import LiquidGlass from "../components/LiquidGlass";
+import AnimatedIcon from "../components/Icon";
 
 const NAV_LINKS = [
   { label: "Projects", href: "#projects", section: "projects", Icon: FolderOpen },
   { label: "About", href: "#about", section: "about", Icon: User },
   { label: "Experience", href: "#experience", section: "experience", Icon: History },
-  { label: "Hiring", href: "#hiring", section: "hiring", Icon: Briefcase },
   { label: "Work with me", href: "#work-with-me", section: "work-with-me", Icon: Hammer },
   { label: "Contact", href: "#contact", section: "contact", Icon: Mail },
 ];
@@ -16,17 +17,6 @@ const EASE = [0.16, 1, 0.3, 1];
 const PILL = {
   large: { px: 24, py: 12, gap: 16 },
   small: { px: 16, py: 8, gap: 10 },
-};
-
-const GLASS = {
-  large: {
-    bg: "linear-gradient(135deg, rgba(255,255,255,0.13) 0%, rgba(16,19,20,0.18) 100%)",
-    shadow: "0 8px 40px rgba(0,0,0,0.25), inset 0 1.5px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(0,0,0,0.12)",
-  },
-  small: {
-    bg: "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(16,19,20,0.58) 100%)",
-    shadow: "0 4px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -1px 0 rgba(0,0,0,0.18)",
-  },
 };
 
 function NavLinks({ activeSection, compact, onLinkClick }) {
@@ -75,7 +65,7 @@ function IconNav({ activeSection, onLinkClick }) {
                 : "text-neutral-400 hover:text-white hover:bg-white/5",
             ].join(" ")}
           >
-            <Icon size={16} strokeWidth={2} />
+            <AnimatedIcon icon={Icon} size={16} strokeWidth={2} tone="plain" />
           </a>
         );
       })}
@@ -157,21 +147,18 @@ const Navbar = () => {
   const isTop = navState === "top";
   const pillKey = navState === "large" ? "large" : "small";
   const cfg = PILL[pillKey];
-  const glass = GLASS[pillKey];
 
   return (
     <>
       {/* ── Full-width bar — at top ── */}
       <AnimatePresence>
         {isTop && (
-          <motion.div
+          <LiquidGlass
             key="fullbar"
             className="fixed inset-x-0 top-0 z-50"
-            style={{
-              backdropFilter: "blur(20px) saturate(180%)",
-              WebkitBackdropFilter: "blur(20px) saturate(180%)",
-              background: "rgba(16, 19, 20, 0.55)",
-            }}
+            radius={0}
+            tilt={0}
+            refract={false}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, y: -10 }}
@@ -187,11 +174,7 @@ const Navbar = () => {
                   className="flex min-[390px]:hidden text-neutral-400 hover:text-white transition-colors focus:outline-none"
                   aria-label={isOpen ? "Close menu" : "Open menu"}
                 >
-                  <img
-                    src={isOpen ? "assets/close.svg" : "assets/menu.svg"}
-                    className="w-6 h-6"
-                    alt="toggle"
-                  />
+                  <AnimatedIcon icon={isOpen ? X : Menu} size={24} tone="plain" />
                 </button>
                 <NavLinks activeSection={activeSection} onLinkClick={() => setIsOpen(false)} />
                 {/* Large phones in fullbar: icon-only */}
@@ -213,7 +196,7 @@ const Navbar = () => {
                 </motion.div>
               )}
             </AnimatePresence>
-          </motion.div>
+          </LiquidGlass>
         )}
       </AnimatePresence>
 
@@ -231,24 +214,22 @@ const Navbar = () => {
           >
             <div className="pointer-events-auto relative flex flex-col items-center">
               {/* Morphing pill */}
-              <motion.div
-                className="flex items-center rounded-full border border-white/[0.18] min-w-[160px] md:min-w-0 justify-between md:justify-start"
+              <LiquidGlass
+                className="min-w-[160px] md:min-w-0"
+                contentClassName="flex items-center justify-between gap-3 md:justify-start md:gap-4"
+                radius={999}
+                bezel={cfg.py + 10}
+                blur={3}
+                tilt={5}
+                morph
                 initial={false}
                 animate={{
                   paddingLeft: cfg.px,
                   paddingRight: cfg.px,
                   paddingTop: cfg.py,
                   paddingBottom: cfg.py,
-                  gap: cfg.gap,
                 }}
                 transition={{ duration: 0.45, ease: EASE }}
-                style={{
-                  backdropFilter: "blur(40px) saturate(250%) brightness(1.15)",
-                  WebkitBackdropFilter: "blur(40px) saturate(250%) brightness(1.15)",
-                  background: glass.bg,
-                  boxShadow: glass.shadow,
-                  transition: "background 0.45s cubic-bezier(0.16,1,0.3,1), box-shadow 0.45s cubic-bezier(0.16,1,0.3,1)",
-                }}
               >
                 <a href="#home" className="font-bold text-[13px] text-white shrink-0">
                   JasonNgDev
@@ -271,32 +252,26 @@ const Navbar = () => {
                   className="flex min-[390px]:hidden text-neutral-400 hover:text-white transition-colors focus:outline-none"
                   aria-label={isOpen ? "Close menu" : "Open menu"}
                 >
-                  <img
-                    src={isOpen ? "assets/close.svg" : "assets/menu.svg"}
-                    className="w-5 h-5"
-                    alt="toggle"
-                  />
+                  <AnimatedIcon icon={isOpen ? X : Menu} size={20} tone="plain" />
                 </button>
-              </motion.div>
+              </LiquidGlass>
 
               {/* Mobile dropdown */}
               <AnimatePresence>
                 {isOpen && (
-                  <motion.div
-                    className="md:hidden absolute top-full mt-2 min-w-[170px] rounded-2xl border border-white/[0.18] overflow-hidden"
-                    style={{
-                      backdropFilter: "blur(40px) saturate(250%) brightness(1.1)",
-                      WebkitBackdropFilter: "blur(40px) saturate(250%) brightness(1.1)",
-                      background: "linear-gradient(135deg, rgba(255,255,255,0.13) 0%, rgba(16,19,20,0.55) 100%)",
-                      boxShadow: "0 8px 32px rgba(0,0,0,0.35), inset 0 1.5px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(0,0,0,0.12)",
-                    }}
+                  <LiquidGlass
+                    className="md:hidden absolute top-full mt-2 min-w-[170px]"
+                    radius={22}
+                    bezel={16}
+                    blur={6}
+                    tilt={0}
                     initial={{ opacity: 0, y: -8, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -8, scale: 0.95 }}
                     transition={{ duration: 0.2, ease: EASE }}
                   >
                     <MobileMenu activeSection={activeSection} onClose={() => setIsOpen(false)} />
-                  </motion.div>
+                  </LiquidGlass>
                 )}
               </AnimatePresence>
             </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
 import { Bloom, DepthOfField, EffectComposer, ToneMapping, Vignette } from "@react-three/postprocessing";
@@ -21,7 +21,7 @@ const POSES = [
 ];
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), look = new THREE.Vector3();
 
-function Rig({ isMobile, reduced }) {
+function Rig({ isMobile }) {
   const m = useRef({ tops: [0, 0, 0, 0, 0], n: 0 });
   useFrame((state, dt) => {
     if (m.current.n++ % 45 === 0) {
@@ -36,7 +36,7 @@ function Rig({ isMobile, reduced }) {
     for (let i = 0; i < a.length - 1; i++) {
       if (y < a[i + 1]) { target = i + clamp01((y - a[i]) / Math.max(1, a[i + 1] - a[i])); break; }
     }
-    sceneState.t = reduced ? 0 : THREE.MathUtils.damp(sceneState.t, target, 3, dt);
+    sceneState.t = THREE.MathUtils.damp(sceneState.t, target, 3, dt);
 
     const i = Math.min(IDS.length - 2, Math.floor(sceneState.t));
     const f = smooth(clamp01(sceneState.t - i));
@@ -47,17 +47,44 @@ function Rig({ isMobile, reduced }) {
     look.z += stageZ(i) + (stageZ(i + 1) - stageZ(i)) * f;
     // hero composition: scene to the right on desktop, lower half on mobile (text stays clear)
     const heroW = 1 - clamp01(sceneState.t);
-    if (isMobile) look.y += 1.0 + 2.6 * heroW; else look.x -= 2.4 * heroW;
-    if (!reduced) { tmpA.x += state.pointer.x * 0.5; tmpA.y += state.pointer.y * 0.25; }
+    if (isMobile) { look.y += 1.2 + 2.9 * heroW; look.x += 1.3 * heroW; tmpA.x += 1.3 * heroW; tmpA.z += 3.2 * heroW; } else look.x -= 1.4 * heroW;
+    tmpA.x += state.pointer.x * 0.5; tmpA.y += state.pointer.y * 0.25;
     state.camera.position.copy(tmpA);
     state.camera.lookAt(look);
   });
   return null;
 }
 
+// Soft teal/violet glow far behind everything: gives the glass something to refract.
+function Backdrop() {
+  const ref = useRef();
+  const tex = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 1024; c.height = 512;
+    const g = c.getContext("2d");
+    g.fillStyle = "#070b0d"; g.fillRect(0, 0, 1024, 512);
+    [[0.42, 0.55, 0.55, "rgba(51,194,204,0.55)"], [0.78, 0.35, 0.4, "rgba(139,124,255,0.28)"], [0.2, 0.8, 0.35, "rgba(12,138,153,0.4)"], [0.6, 0.95, 0.5, "rgba(51,194,204,0.25)"]].forEach(([x, y, r, col]) => {
+      const gr = g.createRadialGradient(x * 1024, y * 512, 0, x * 1024, y * 512, r * 512);
+      gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, 1024, 512);
+    });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }, []);
+  useFrame(({ camera }) => {
+    ref.current.position.copy(camera.position).add(new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(60));
+    ref.current.quaternion.copy(camera.quaternion);
+  });
+  return (
+    <mesh ref={ref} renderOrder={-10}>
+      <planeGeometry args={[150, 75]} />
+      <meshBasicMaterial map={tex} fog={false} depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
 function Stages() {
   const refs = useRef([]);
-  useFrame(() => refs.current.forEach((g, i) => g && (g.visible = Math.abs(sceneState.t - i) < 1.0)));
+  useFrame(() => refs.current.forEach((g, i) => g && (g.visible = Math.abs(sceneState.t - i) < 0.6)));
   const place = (i) => (el) => (refs.current[i] = el);
   return (
     <>
@@ -77,7 +104,7 @@ function Stages() {
   );
 }
 
-export default function World({ reduced, isMobile, onReady }) {
+export default function World({ isMobile, onReady }) {
   const [tier, setTier] = useState(2);
   const [visible, setVisible] = useState(true);
   useEffect(() => {
@@ -85,7 +112,6 @@ export default function World({ reduced, isMobile, onReady }) {
     document.addEventListener("visibilitychange", f);
     return () => document.removeEventListener("visibilitychange", f);
   }, []);
-  useEffect(() => { sceneState.reduced = reduced; }, [reduced]);
   const fx = [
     <Bloom key="b" intensity={0.9} luminanceThreshold={1} luminanceSmoothing={0.15} mipmapBlur />,
     <Vignette key="v" darkness={0.5} offset={0.3} />,
@@ -94,7 +120,7 @@ export default function World({ reduced, isMobile, onReady }) {
   return (
     <Canvas
       dpr={[1, tier >= 2 ? 1.5 : 1]}
-      frameloop={reduced ? "demand" : visible ? "always" : "never"}
+      frameloop={visible ? "always" : "never"}
       camera={{ fov: isMobile ? 55 : 38, near: 0.1, far: 120, position: [0.2, 2.7, 11] }}
       gl={{ antialias: false, powerPreference: "high-performance" }}
       eventSource={document.documentElement}
@@ -111,13 +137,16 @@ export default function World({ reduced, isMobile, onReady }) {
         <Lightformer form="rect" intensity={5} position={[-7, 2, 2]} rotation-y={Math.PI / 2} scale={[8, 4, 1]} color={TEAL} />
         <Lightformer form="rect" intensity={4} position={[7, 3, -2]} rotation-y={-Math.PI / 2} scale={[8, 3, 1]} color="#cfe9ff" />
         <Lightformer form="ring" intensity={4} position={[0, 2, 6]} scale={4} color="#ffffff" />
+        <Lightformer form="rect" intensity={2.2} position={[0, 3, 9]} scale={[12, 6, 1]} color="#dffbff" />
+        <Lightformer form="rect" intensity={3} position={[-4, 5, 5]} rotation-x={Math.PI / 3} scale={[6, 1.2, 1]} color="#ffffff" />
       </Environment>
-      <Rig isMobile={isMobile} reduced={reduced} />
+      <Rig isMobile={isMobile} />
+      <Backdrop />
       <Stages />
       {tier >= 2 ? (
         <EffectComposer multisampling={4} disableNormalPass>
           {fx[0]}
-          <DepthOfField focusDistance={0.1} focalLength={0.07} bokehScale={2} height={360} />
+          <DepthOfField worldFocusDistance={12} worldFocusRange={7} bokehScale={1.6} height={360} />
           {fx[1]}
           {fx[2]}
         </EffectComposer>

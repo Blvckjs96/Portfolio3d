@@ -15,7 +15,7 @@ export const SPACING = 24; // distance between scroll stations along -z
 export const stageZ = (i) => -SPACING * i;
 
 // Shared mutable state, written by the camera rig and the approval click, read inside useFrame loops.
-export const sceneState = { t: 0, approve: -1, reduced: false };
+export const sceneState = { t: 0, approve: -1, focus: null };
 
 export const smooth = (x) => x * x * (3 - 2 * x);
 export const clamp01 = (x) => Math.min(1, Math.max(0, x));

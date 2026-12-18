@@ -1,9 +1,6 @@
 import { useRef } from "react";
 import Card from "../components/Card";
-import { Globe } from "../components/globe";
 import { Frameworks } from "../components/Frameworks";
-import SafeBoundary from "../components/SafeBoundary";
-import { hasWebGL } from "../lib/webgl";
 
 const About = () => {
   const grid2Container = useRef();
@@ -78,13 +75,6 @@ const About = () => {
               Based in Texas. Open to remote work worldwide.
             </p>
           </div>
-          {hasWebGL() && (
-            <SafeBoundary>
-              <figure className="absolute left-[30%] top-[10%]" aria-hidden="true">
-                <Globe />
-              </figure>
-            </SafeBoundary>
-          )}
         </div>
         {/* Grid 4 */}
         <div className="grid-special-color grid-4">

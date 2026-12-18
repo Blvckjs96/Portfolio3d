@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import Navbar from "./sections/Navbar";
 import Hero from "./sections/Hero";
+import SceneLayer from "./components/SceneLayer";
 
 const Loop = lazy(() => import("./sections/Loop"));
 const Projects = lazy(() => import("./sections/Projects"));
@@ -17,7 +18,8 @@ const App = () => {
   return (
     <MotionConfig reducedMotion="user">
       <a href="#main" className="skip-link">Skip to content</a>
-      <div className="container mx-auto max-w-7xl">
+      <SceneLayer />
+      <div className="container relative z-10 mx-auto max-w-7xl">
         <Navbar />
         <main id="main">
           <Hero />

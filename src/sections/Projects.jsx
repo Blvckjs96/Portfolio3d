@@ -6,7 +6,7 @@ const Projects = () => {
     <section id="projects" className="c-space section-spacing" aria-labelledby="projects-title">
       <h2 id="projects-title" className="text-heading">Projects</h2>
 
-      <article className="p-6 mt-10 border rounded-2xl border-aqua/40 bg-navy md:p-10">
+      <article className="p-6 mt-10 border rounded-2xl border-aqua/40 bg-navy/60 backdrop-blur-md md:p-10">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h3 className="text-3xl font-semibold">{flagship.title}</h3>
           <span className="console-label text-aqua">Flagship · {flagship.status}</span>
@@ -24,7 +24,7 @@ const Projects = () => {
 
       <div className="grid gap-4 mt-4 md:grid-cols-2">
         {others.map((p) => (
-          <article key={p.id} className="p-6 border rounded-2xl border-white/10 bg-navy">
+          <article key={p.id} className="p-6 border rounded-2xl border-white/10 bg-navy/60 backdrop-blur-md">
             <h3 className="text-2xl font-semibold">{p.title}</h3>
             <p className="mt-1 console-label text-neutral-500">{p.status}</p>
             <p className="mt-3 text-neutral-300">{p.summary}</p>

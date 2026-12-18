@@ -24,9 +24,7 @@
 
 Most portfolios tell you what a developer *can* do. This one shows it.
 
-**Problem:** Clients describe a project idea in a single message. Developers take days to reply with a proper scope and budget. By then, the client has moved on.
-
-**Solution:** The contact form here runs that estimation instantly. Describe your project — the AI reads it and streams back a scoped proposal (timeline, budget, tech stack) in real-time before you even hit send.
+A personal portfolio with a 3D hero, an experience timeline and a contact form that emails the owner.
 
 ## Features
 
@@ -34,12 +32,10 @@ Most portfolios tell you what a developer *can* do. This one shows it.
 - **Smooth Animations**: Framer Motion for fluid transitions and scroll-driven interactions
 - **Responsive Design**: Fully responsive layout using Tailwind CSS v4
 - **3D Globe**: Interactive globe component using COBE
-- **AI Proposal Flow**: Describes your project idea → AI scopes it in real-time via streaming → confirm and send. Faster than any back-and-forth email thread
-- **Contact Form**: EmailJS-powered with dual templates — lead notification + client auto-reply, both include the full AI-generated proposal
-- **Persistent Submissions**: Every inquiry logged to Supabase with full proposal JSON — nothing lost, queryable anytime
+- **Contact Form**: Validated, rate-limited, sends one EmailJS notification to the owner; no auto-reply
+- **Persistent Submissions**: Every inquiry logged to Supabase — nothing lost, queryable anytime
 - **Project Showcase**: Dynamic project gallery with detailed modal views
 - **Experience Timeline**: Visual timeline of professional experiences
-- **Testimonials Section**: Client and colleague testimonials
 
 ### AI Proposal Flow
 
@@ -103,8 +99,6 @@ flowchart LR
 - **About Section**: Interactive WebGL globe, tech orbit rings, and timezone display
 - **Projects Section**: Portfolio projects with detailed modal views and live/repo links
 - **Experiences Section**: Scroll-driven timeline with animated progress fill
-- **Testimonials**: Client feedback carousel
-- **Contact Form**: End-to-end AI proposal flow — from idea to scoped estimate to logged submission
 
 ---
 

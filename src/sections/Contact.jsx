@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { AnimatePresence } from "framer-motion";
+import { Briefcase, Building2, Hammer, Mail, MessageSquare, Send, User } from "lucide-react";
+import LiquidGlass from "../components/LiquidGlass";
+import Icon from "../components/Icon";
 import Alert from "../components/Alert";
 import Turnstile from "../components/Turnstile";
 
 const TYPES = [
-  ["job", "A role / hiring"],
-  ["client", "A client project"],
-  ["other", "Something else"],
+  ["job", "A role / hiring", Briefcase],
+  ["client", "A client project", Hammer],
+  ["other", "Something else", MessageSquare],
 ];
 const HINT = {
   job: "Tell me about the role and the team.",
@@ -68,7 +71,8 @@ const Contact = ({ leadType, onLeadType }) => {
         {showAlert && <Alert key="contact-alert" type={alertType} text={alertMessage} />}
       </AnimatePresence>
 
-      <div className="flex flex-col items-center justify-center max-w-md p-5 mx-auto border border-white/10 rounded-2xl bg-primary">
+      <LiquidGlass className="w-full max-w-md mx-auto lg-card" radius={32} bezel={26} tilt={2}>
+      <div className="flex flex-col items-center justify-center">
         <div className="flex flex-col items-start w-full gap-5 mb-10">
           <h2 className="text-heading">Contact</h2>
           <p className="font-normal text-neutral-400">{HINT[leadType]}</p>
@@ -94,9 +98,10 @@ const Contact = ({ leadType, onLeadType }) => {
           <fieldset className="mb-5">
             <legend className="field-label">I'm writing about</legend>
             <div className="flex flex-wrap gap-2 mt-2">
-              {TYPES.map(([value, label]) => (
-                <label key={value} className={`px-3 py-1.5 text-sm border rounded-full cursor-pointer duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-aqua ${leadType === value ? "border-aqua text-aqua bg-aqua/10" : "border-white/15 text-neutral-400 hover:text-white"}`}>
+              {TYPES.map(([value, label, Ic]) => (
+                <label key={value} className={`inline-flex items-center gap-2 px-3 py-1.5 text-sm border rounded-full cursor-pointer duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-aqua ${leadType === value ? "border-amber text-amber bg-amber/10" : "border-white/15 text-neutral-300 hover:text-white"}`}>
                   <input type="radio" name="lead_type" value={value} checked={leadType === value} onChange={() => onLeadType(value)} className="sr-only" disabled={isSending} />
+                  <Icon icon={Ic} size={16} tone={leadType === value ? "amber" : "teal"} />
                   {label}
                 </label>
               ))}
@@ -104,8 +109,8 @@ const Contact = ({ leadType, onLeadType }) => {
           </fieldset>
 
           <div className="mb-5">
-            <label htmlFor="name" className="field-label">
-              Full Name
+            <label htmlFor="name" className="inline-flex items-center gap-2 field-label">
+              <Icon icon={User} size={16} />Full Name
             </label>
             <input
               id="name"
@@ -123,8 +128,8 @@ const Contact = ({ leadType, onLeadType }) => {
           </div>
 
           <div className="mb-5">
-            <label htmlFor="email" className="field-label">
-              Email
+            <label htmlFor="email" className="inline-flex items-center gap-2 field-label">
+              <Icon icon={Mail} size={16} />Email
             </label>
             <input
               id="email"
@@ -142,8 +147,8 @@ const Contact = ({ leadType, onLeadType }) => {
           </div>
 
           <div className="mb-5">
-            <label htmlFor="company" className="field-label">
-              Company <span className="text-neutral-500">(optional)</span>
+            <label htmlFor="company" className="inline-flex items-center gap-2 field-label">
+              <Icon icon={Building2} size={16} />Company <span className="text-neutral-500">(optional)</span>
             </label>
             <input
               id="company"
@@ -178,16 +183,14 @@ const Contact = ({ leadType, onLeadType }) => {
 
           <Turnstile onToken={setToken} />
 
-          <button
-            type="submit"
-            disabled={isSending}
-            className="w-full mt-2 px-1 py-3 text-lg text-center rounded-md cursor-pointer bg-radial from-lavender to-royal hover-animation disabled:opacity-50"
-          >
+          <LiquidGlass as="button" type="submit" disabled={isSending} radius={999} bezel={16} blur={3} tilt={4} className="w-full mt-2 lg-btn" contentClassName="justify-center w-full">
+            <Icon icon={Send} size={18} tone="plain" />
             {isSending ? "Sending..." : "Send message"}
-          </button>
+          </LiquidGlass>
         </form>
 
       </div>
+      </LiquidGlass>
     </section>
   );
 };

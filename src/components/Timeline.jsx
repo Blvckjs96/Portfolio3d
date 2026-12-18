@@ -1,6 +1,7 @@
 "use client";
 import { useScroll, useTransform, motion, useMotionValueEvent } from "framer-motion";
 import React, { useEffect, useRef, useState } from "react";
+import LiquidGlass from "./LiquidGlass";
 
 const TimelineBullet = ({ heightTransform, wrapperRef }) => {
   const [reached, setReached] = useState(false);
@@ -90,16 +91,18 @@ export const Timeline = ({ data }) => {
               </div>
             </div>
 
-            <div className="relative w-full pl-20 pr-4 md:pl-4">
-              <div className="block mb-4 text-2xl font-bold text-left text-neutral-300 md:hidden">
-                <h3>{item.date}</h3>
-                <h3>{item.job}</h3>
-              </div>
-              {item.contents.map((content, i) => (
-                <p className="mb-3 font-normal text-neutral-400" key={i}>
-                  {content}
-                </p>
-              ))}
+            <div className="relative w-full pl-16 pr-1 md:pl-4 md:pr-0 min-w-0">
+              <LiquidGlass className="lg-card" radius={28} bezel={22} tilt={3}>
+                <div className="block mb-4 text-2xl font-bold text-left text-neutral-200 md:hidden">
+                  <h3>{item.date}</h3>
+                  <h3>{item.job}</h3>
+                </div>
+                {item.contents.map((content, i) => (
+                  <p className="mb-3 font-normal text-neutral-200 last:mb-0 text-pretty" key={i}>
+                    {content}
+                  </p>
+                ))}
+              </LiquidGlass>
             </div>
           </div>
         ))}

@@ -19,8 +19,8 @@ const About = () => {
           <div className="z-10">
             <p className="headtext">Hi, I'm Jason Nguyen</p>
             <p className="subtext">
-              Computer Science senior at Texas A&M with proven leadership in 
-              full-stack development, AI/ML systems integration and dynamic web applications.
+              Full-stack developer working on AI and RAG applications. Computer
+              Science at Texas A&M University, 2023 - 2025.
             </p>
           </div>
           <div className="absolute inset-x-0 pointer-evets-none -bottom-4 h-1/2 sm:h-1/3 bg-gradient-to-t from-indigo" />
@@ -81,7 +81,7 @@ const About = () => {
           <div className="z-10 w-[50%]">
             <p className="headtext">Time Zone</p>
             <p className="subtext">
-              I'm based in Texas, and open to remote work worldwide
+              I'm based in Texas
             </p>
           </div>
           <figure className="absolute left-[30%] top-[10%]">

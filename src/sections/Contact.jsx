@@ -139,9 +139,6 @@ const Contact = () => {
             />
           </div>
 
-          <p className="mb-3 text-xs text-neutral-500">
-            An AI drafts a summary of your message for me to review. Nothing it writes is sent to you.
-          </p>
           <button
             type="submit"
             disabled={isSending}

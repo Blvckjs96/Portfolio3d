@@ -15,13 +15,13 @@ export const SPACING = 24; // distance between scroll stations along -z
 export const stageZ = (i) => -SPACING * i;
 
 // Shared mutable state, written by the camera rig and the approval click, read inside useFrame loops.
-export const sceneState = { t: 0, approve: -1, focus: null };
+export const sceneState = { t: 0, approve: -1, focus: null, handR: new THREE.Vector3(), handL: new THREE.Vector3() };
 
 export const smooth = (x) => x * x * (3 - 2 * x);
 export const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
 // 2D canvas label texture: no font download, no extra asset.
-export function useLabel(text, { w = 512, h = 128, color = "#a9f3f8", size = 54, bg = null } = {}) {
+export function useLabel(text, { w = 512, h = 128, color = "#a9f3f8", size = 54, bg = null, center = false } = {}) {
   return useMemo(() => {
     const c = document.createElement("canvas");
     c.width = w; c.height = h;
@@ -30,11 +30,12 @@ export function useLabel(text, { w = 512, h = 128, color = "#a9f3f8", size = 54,
     g.fillStyle = color;
     g.font = `500 ${size}px "Geist Mono", ui-monospace, Menlo, monospace`;
     g.textBaseline = "middle";
-    g.fillText(text, 16, h / 2);
+    if (center) g.textAlign = "center";
+    g.fillText(text, center ? w / 2 : 16, h / 2);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
-  }, [text, w, h, color, size, bg]);
+  }, [text, w, h, color, size, bg, center]);
 }
 
 export function screenTexture(title, { tag = "", accent = TEAL } = {}) {

@@ -90,7 +90,7 @@ const About = () => {
             <p className="text-center headtext">
               Want to talk about a role or a project?
             </p>
-            <LiquidGlass as="a" href="#work-with-me" tone="amber" radius={999} bezel={14} blur={3} tilt={8} className="lg-btn">
+            <LiquidGlass as="a" href="#work-with-me" tone="teal" radius={999} bezel={14} blur={3} tilt={8} className="lg-btn">
               Work with me <Icon icon={ArrowRight} size={18} tone="plain" />
             </LiquidGlass>
           </div>

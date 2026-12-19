@@ -119,9 +119,9 @@ const Contact = ({ leadType, onLeadType }) => {
             <legend className="field-label">I'm writing about</legend>
             <div className="flex flex-wrap gap-2 mt-2">
               {TYPES.map(([value, label, Ic]) => (
-                <label key={value} className={`inline-flex items-center gap-2 px-3 py-1.5 text-sm border rounded-full cursor-pointer duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-aqua ${leadType === value ? "border-amber text-amber bg-amber/10" : "border-white/15 text-neutral-300 hover:text-white"}`}>
+                <label key={value} className={`inline-flex items-center gap-2 px-3 py-1.5 text-sm border rounded-full cursor-pointer duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-aqua ${leadType === value ? "border-aqua text-white bg-aqua/15" : "border-white/15 text-neutral-300 hover:text-white"}`}>
                   <input type="radio" name="lead_type" value={value} checked={leadType === value} onChange={() => onLeadType(value)} className="sr-only" disabled={isSending} />
-                  <Icon icon={Ic} size={16} tone={leadType === value ? "amber" : "teal"} />
+                  <Icon icon={Ic} size={16} />
                   {label}
                 </label>
               ))}

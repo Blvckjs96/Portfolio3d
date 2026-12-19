@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { Slab, Stream } from "./Glass";
+import { LiveFiber, Slab } from "./Glass";
 import Halo from "./Halo";
 import { NODES, drawIcon } from "../lib/icons";
 import photo from "../assets/about/jason.jpg";
-import { MONO, TEAL, TEAL_GLOW, faceUniforms, sceneState, studio, useCanvasTexture, weight } from "./shared";
+import { AZ, CORE, MONO, TEAL, TEAL_GLOW, faceUniforms, sceneState, studio, useCanvasTexture, power, weight } from "./shared";
 
-const DESKTOP = { shield: [3.05, 5.7, 0.6], s: 1.18, photo: [6.2, 6.0, -0.5], ps: 1, globe: [3.4, 7.6, -9], gs: 4.6 };
-const MOBILE = { shield: [2.35, 6.9, 1.2], s: 0.8, photo: [-1.8, 9.5, -1.6], ps: 0.92, globe: [1.6, 8.6, -8], gs: 4.6 };
+const DESKTOP = { shield: [0.1, 5.4, 12.6], s: 1.12, photo: [4.0, 6.0, 11.4], ps: 1, globe: [4.6, 9.4, 3.2], gs: 2.9 };
+const MOBILE = { shield: [0.3, 6.6, 13], s: 0.78, photo: [-4.0, 9.7, 10.4], ps: 0.9, globe: [2.4, 10, 3.2], gs: 2.9 };
 
 // ---- shield: nested outlines of light around a clear glass plate --------------------------------------
 const outline = (k) => {
@@ -29,8 +29,8 @@ function Shield({ position, scale }) {
     };
   }, []);
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime, w = weight(2);
-    g.current.rotation.y = -0.18 + Math.sin(t * 0.4) * 0.16; g.current.position.y = position[1] + Math.sin(t * 0.7) * 0.08; g.current.scale.setScalar(scale * (0.4 + 0.6 * w));
+    const t = clock.elapsedTime, w = power(1);
+    g.current.rotation.y = -0.18 + Math.sin(t * 0.4) * 0.16; g.current.position.y = position[1] + Math.sin(t * 0.7) * 0.08; g.current.scale.setScalar(scale);
     mats.current.forEach((m, i) => m && m.color.copy(TEAL_GLOW).multiplyScalar((i === 0 || i >= 4 ? 0.85 : 0.22 + 0.3 * Math.max(0, Math.sin(t * 1.6 - i * 0.9))) * w));
   });
   return (
@@ -64,7 +64,7 @@ function Tech({ kind, label, angle, ring }) {
   useFrame(({ clock }) => {
     const a = angle + clock.elapsedTime * ring.speed, x = Math.cos(a) * ring.r, z = Math.sin(a) * ring.r;
     s.current.position.set(x, 0, z);
-    s.current.material.opacity = (0.6 + 0.4 * THREE.MathUtils.smoothstep(z, -ring.r * 0.6, ring.r * 0.5)) * weight(2);
+    s.current.material.opacity = (0.6 + 0.4 * THREE.MathUtils.smoothstep(z, -ring.r * 0.6, ring.r * 0.5)) * weight(1);
   });
   return <sprite ref={s} renderOrder={2} scale={[0.36, 0.27, 1]} raycast={() => null}><spriteMaterial map={tex} transparent depthWrite={false} toneMapped={false} /></sprite>;
 }
@@ -93,7 +93,7 @@ function Globe({ position, scale }) {
   }, [geo]);
   useFrame(({ clock, size, gl, camera }) => {
     spin.current.rotation.y = clock.elapsedTime * 0.12 + 1.2;
-    const u = dots.current.material.uniforms; u.px.value = ((size.height * gl.getPixelRatio()) / (2 * Math.tan((camera.fov * Math.PI) / 360))) * scale * spin.current.parent.parent.matrixWorld.getMaxScaleOnAxis() / scale; u.show.value = weight(2);
+    const u = dots.current.material.uniforms; u.px.value = ((size.height * gl.getPixelRatio()) / (2 * Math.tan((camera.fov * Math.PI) / 360))) * scale * spin.current.parent.parent.matrixWorld.getMaxScaleOnAxis() / scale; u.show.value = power(1);
     rim.current.material.uniforms.show.value = u.show.value;
   });
   return (
@@ -126,26 +126,34 @@ function Photo({ position, scale }) {
   const tex = useCanvasTexture(696, 888, paint);
   const uniforms = useMemo(() => faceUniforms(PW, PH), []);
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime, w = weight(2);
-    g.current.position.set(position[0] + (1 - w) * 3, position[1] + Math.sin(t * 0.55) * 0.07, position[2]); g.current.rotation.set(-sceneState.py * 0.05, (position[0] > 0 ? -0.26 : 0.18) + sceneState.px * 0.08, 0); g.current.scale.setScalar(scale);
-    uniforms.show.value = w; uniforms.sweep.value = Math.sin(t * 0.35) * 0.5; pic.current.material.opacity = w;
+    const t = clock.elapsedTime, w = power(1);
+    g.current.position.set(position[0], position[1] + Math.sin(t * 0.55) * 0.07, position[2]); g.current.rotation.set(-sceneState.py * 0.05, (position[0] > 0 ? -0.2 : 0.16) + sceneState.px * 0.08, 0); g.current.scale.setScalar(scale);
+    uniforms.show.value = w; uniforms.sweep.value = Math.sin(t * 0.35) * 0.5; pic.current.material.color.setScalar(0.25 + 0.57 * w);
   });
   return (
     <group ref={g} position={position}>
-      <Slab w={PW} h={PH} uniforms={uniforms}><mesh ref={pic} position={[0, 0, 0.074]} raycast={() => null}><planeGeometry args={[PW - 0.1, PH - 0.1]} /><meshBasicMaterial map={tex} color="#c8d2d4" transparent depthWrite={false} /></mesh></Slab>
+      <Slab chapter={1} w={PW} h={PH} uniforms={uniforms}><mesh ref={pic} position={[0, 0, 0.074]} raycast={() => null}><planeGeometry args={[PW - 0.1, PH - 0.1]} /><meshBasicMaterial map={tex} color="#c8d2d4" transparent depthWrite={false} /></mesh></Slab>
     </group>
   );
 }
 
+// Light runs from the core to the shield to the photo: a system, its guard, and the person in charge of both.
 export default function AboutStage({ isMobile }) {
   const L = isMobile ? MOBILE : DESKTOP;
-  const ribbon = useMemo(() => [[-9, 1, -4], [-4, 0.6, 1.4], [0.4, 1.6, 2.4], [3.3, 3.2, 1.2], [6.5, 2.4, 1.2], [9, 6, -2]], []);
+  const at = useMemo(() => [L.shield, L.photo, L.globe].map((p) => new THREE.Vector3(...p).applyAxisAngle(new THREE.Vector3(0, 1, 0), AZ[1])), [L]);
+  const beat = useMemo(() => ({ s: 0 }), []);
+  useFrame(({ clock }) => { beat.s = clock.elapsedTime % 5.4; if (Math.round(sceneState.t) === 1) sceneState.energy = Math.max(0, Math.sin(beat.s * 1.16)) * 0.6; });
+  const link = (from) => (u) => { u.head.value = (beat.s - from) / 1.2; u.tint.value.copy(TEAL_GLOW).multiplyScalar(0.8 * weight(1)); };
   return (
     <group>
       <Globe position={L.globe} scale={L.gs} />
       <Shield position={L.shield} scale={L.s} />
       <Photo position={L.photo} scale={L.ps} />
-      <Stream points={ribbon} strands={6} spread={0.6} radius={0.015} gain={0.85} />
+      <group rotation={[0, -AZ[1], 0]}>
+        <LiveFiber from={CORE} to={at[0]} lift={-0.8} back={0} width={0.24} drive={link(1.2)} />
+        <LiveFiber from={at[0]} to={at[1]} lift={-1.2} back={0} width={0.2} drive={link(2.4)} />
+        <LiveFiber from={CORE} to={at[2]} lift={0.4} back={0} width={0.2} drive={link(0)} />
+      </group>
     </group>
   );
 }

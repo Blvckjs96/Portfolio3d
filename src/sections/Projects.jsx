@@ -1,44 +1,87 @@
-import { Bot, Brain, Layers, Workflow } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ScanFace, Utensils, Workflow, X } from "lucide-react";
 import { featuredProjects } from "../constants";
-import LiquidGlass from "../components/LiquidGlass";
 import Icon from "../components/Icon";
+import LiquidGlass from "../components/LiquidGlass";
+import { caseRect, setStage, useStage } from "../lib/stage";
 
-const ICONS = [Workflow, Brain, Layers, Bot];
+const ICONS = [Workflow, ScanFace, Utensils];
+
+const Points = ({ p }) => (
+  <ul className="grid gap-3 mt-5 text-neutral-200 md:grid-cols-2 md:gap-x-8">
+    {p.points.map((t) => (
+      <li key={t} className="flex gap-3 text-pretty">
+        <span className="mt-2 w-1.5 h-1.5 rounded-full bg-aqua shrink-0" aria-hidden="true" />
+        <span>{t}</span>
+      </li>
+    ))}
+  </ul>
+);
+
+// The glass behind this text is the 3D screen itself: it flies here and fits this box, then flies home.
+function CaseStudy({ open, flat }) {
+  const ref = useRef(null), box = useRef(null);
+  const [shown, setShown] = useState(open);
+  const p = featuredProjects[open >= 0 ? open : shown];
+  if (open >= 0 && shown !== open) setShown(open);
+  const close = () => setStage({ project: -1 });
+  useLayoutEffect(() => {
+    const d = ref.current;
+    if (open < 0) return;
+    if (!d.open) d.showModal();
+    const measure = () => { const r = box.current.getBoundingClientRect(); caseRect.current = { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; };
+    measure();
+    window.addEventListener("resize", measure);
+    document.documentElement.style.overflow = "hidden";
+    return () => { window.removeEventListener("resize", measure); document.documentElement.style.overflow = ""; };
+  }, [open]);
+  useEffect(() => {
+    if (open >= 0) return;
+    const id = setTimeout(() => ref.current?.open && ref.current.close(), 260); // text leaves first, then the glass
+    return () => clearTimeout(id);
+  }, [open]);
+  return (
+    <dialog ref={ref} className="case" data-open={open >= 0} data-flat={flat} aria-labelledby="case-title" onCancel={(e) => { e.preventDefault(); close(); }} onClick={(e) => e.target === ref.current && close()}>
+      {p && (
+        <div ref={box} className="case-box">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="console-label text-aqua">{p.flagship ? "Flagship · " : ""}{p.status}</p>
+              <h3 id="case-title" className="flex items-center gap-3 mt-2 text-3xl font-semibold md:text-4xl"><Icon icon={ICONS[featuredProjects.indexOf(p)]} size={30} />{p.title}</h3>
+            </div>
+            <LiquidGlass as="button" type="button" radius={999} bezel={12} blur={3} tilt={8} className="cursor-pointer shrink-0" contentClassName="p-3" aria-label="Close case study" onClick={close}>
+              <Icon icon={X} size={20} tone="plain" />
+            </LiquidGlass>
+          </div>
+          <p className="max-w-2xl mt-4 text-lg text-white text-pretty">{p.summary}</p>
+          <Points p={p} />
+        </div>
+      )}
+    </dialog>
+  );
+}
 
 const Projects = () => {
-  const [flagship, ...others] = featuredProjects;
+  const open = useStage("project"), flat = useStage("flat");
   return (
-    <section id="projects" className="c-space section-spacing" aria-labelledby="projects-title">
-      <h2 id="projects-title" className="text-heading">Projects</h2>
-
-      <LiquidGlass as="article" className="mt-10 lg-card lg-solid" radius={32} bezel={26} tilt={2}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="flex items-center gap-3 text-3xl font-semibold"><Icon icon={ICONS[0]} size={28} />{flagship.title}</h3>
-          <span className="console-label text-aqua">Flagship · {flagship.status}</span>
+    <section id="projects" className="chapter" aria-labelledby="projects-title">
+      <div className="chapter-pin">
+        <div className="chapter-text lg:max-w-[15rem]">
+          <h2 id="projects-title" className="chapter-title">Projects</h2>
+          <p className="mt-3 text-neutral-300 text-pretty">Three systems. Pick one and I'll bring it forward.</p>
         </div>
-        <p className="max-w-2xl mt-4 text-lg text-neutral-300 text-pretty">{flagship.summary}</p>
-        <ul className="grid gap-3 mt-6 md:grid-cols-2">
-          {flagship.points.map((p) => (
-            <li key={p} className="flex gap-3 text-neutral-400">
-              <span className="mt-2 w-1.5 h-1.5 rounded-full bg-aqua shrink-0" aria-hidden="true" />
-              <span>{p}</span>
+        <ul className="chapter-picks" data-flat={flat}>
+          {featuredProjects.map((p, i) => (
+            <li key={p.id}>
+              <button type="button" className="pick" aria-haspopup="dialog" onClick={() => setStage({ project: i })}>
+                <Icon icon={ICONS[i]} size={18} /><span>{p.title.replace(" POS System", "")}</span>
+              </button>
+              {flat && <p className="mt-2 text-sm text-neutral-300">{p.summary}</p>}
             </li>
           ))}
         </ul>
-      </LiquidGlass>
-
-      <div className="grid gap-4 mt-4 md:grid-cols-2">
-        {others.map((p, n) => (
-          <LiquidGlass as="article" key={p.id} className="lg-card lg-solid" radius={28} bezel={22}>
-            <h3 className="flex items-center gap-3 text-2xl font-semibold"><Icon icon={ICONS[n + 1] || Bot} size={24} />{p.title}</h3>
-            <p className="mt-1 console-label text-neutral-500">{p.status}</p>
-            <p className="mt-3 text-neutral-300">{p.summary}</p>
-            <ul className="mt-4 space-y-2 text-sm text-neutral-400">
-              {p.points.map((t) => <li key={t}>{t}</li>)}
-            </ul>
-          </LiquidGlass>
-        ))}
       </div>
+      <CaseStudy open={open} flat={flat} />
     </section>
   );
 };

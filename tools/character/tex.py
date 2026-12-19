@@ -31,10 +31,11 @@ a=ndi.gaussian_filter(a,(1.2,1.2,0));a=np.clip(a/np.percentile(a[m],85),0,1)
 rg=c[...,0]/np.maximum(c[...,1],1e-3);skin=((rg>1.15)&(rg<1.75)&(c[...,0]>.6)&(c[...,2]<.65))[...,None]
 t=np.where(skin,np.array([.80,.54,.46]),np.array([.36,.34,.38]));occ=(1-a)**1.1
 t=np.where(shirt[...,None]&~strip[...,None],np.array([.80,.70,.58]),t);occ=np.where(shirt[...,None],np.minimum(occ,.75)*.7,occ);t=np.where((throat&isk)[...,None],np.array([.84,.66,.54]),t);occ=np.where((throat&isk)[...,None],occ*.5,occ)
-out=c*(1-occ*(1-t))
+fore=(np.clip((np.abs(x)-.098)/.004,0,1)*np.clip((z-.478)/.022,0,1)*np.clip((.60-z)/.02,0,1))[...,None]*m[...,None]*~shirt[...,None];occ=occ*(1-fore);hand_=(m&(np.abs(x)>.098)&(z<.52)&(z>.34)&~shirt&~tr)[...,None];occ=np.where(hand_,occ*.42,occ);c=c*(1-fore)+SK*fore
+arm_=(np.clip((np.abs(x)-.062)/.02,0,1)*np.clip((z-.47)/.05,0,1)*np.clip((.79-z)/.03,0,1))[...,None]*shirt[...,None];occ=occ*(1-arm_);out=np.where(shirt[...,None]&(arm_>.5)&~strip[...,None],CR,c)*(1-occ*(1-t))   # no baked armpit shadow: it would show when the arm lifts
 i=ndi.distance_transform_edt(~m,return_distances=False,return_indices=True);out=out[i[0],i[1]]
 v=n*2-1;bad=(v[...,2]<.62);bad=ndi.binary_dilation(bad,iterations=2);w=ndi.gaussian_filter(bad.astype(np.float32),1.5)[...,None];w=np.clip(w*1.6,0,1)
 v=v*(1-w)+np.array([0,0,1])*w
 cm=shirt&m;wt=cm[...,None].astype(np.float32);soft=ndi.gaussian_filter(v*wt,(7,7,0))/np.maximum(ndi.gaussian_filter(wt,(7,7,0)),1e-3);soft[...,:2]*=1.15
-v=np.where(cm[...,None],soft,v);v[ndi.binary_dilation(strip,iterations=3)]=np.array([0,0,1]);v=np.where(m[...,None],v,np.array([0,0,1]));v/=np.linalg.norm(v,axis=2,keepdims=True)
+v=np.where(cm[...,None],soft,v);v[ndi.binary_dilation(strip,iterations=3)]=np.array([0,0,1]);v=v*(1-np.maximum(fore,arm_*.999))+np.array([0,0,1])*np.maximum(fore,arm_*.999);v=np.where(m[...,None],v,np.array([0,0,1]));v/=np.linalg.norm(v,axis=2,keepdims=True)
 Image.fromarray((out.clip(0,1)*255+.5).astype(np.uint8)).save("t_col.png");Image.fromarray(((v*.5+.5).clip(0,1)*255+.5).astype(np.uint8)).save("t_nrm.png");print("bad normal texels",round(float(bad[m].mean()),4))

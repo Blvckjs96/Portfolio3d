@@ -5,11 +5,9 @@ import Hero from "./sections/Hero";
 import SceneLayer from "./components/SceneLayer";
 import { GlassDefs } from "./components/Icon";
 
-const Loop = lazy(() => import("./sections/Loop"));
 const Projects = lazy(() => import("./sections/Projects"));
 const About = lazy(() => import("./sections/About"));
-const Experiences = lazy(() => import("./sections/Experiences"));
-const WorkWithMe = lazy(() => import("./sections/WorkWithMe"));
+const Experience = lazy(() => import("./sections/Experience"));
 const Contact = lazy(() => import("./sections/Contact"));
 const Footer = lazy(() => import("./sections/Footer"));
 
@@ -20,16 +18,14 @@ const App = () => {
       <a href="#main" className="skip-link">Skip to content</a>
       <GlassDefs />
       <SceneLayer />
-      <div className="container relative z-10 mx-auto max-w-7xl">
+      <div className="relative z-10 mx-auto max-w-[100rem]">
         <Navbar />
         <main id="main">
           <Hero />
           <Suspense fallback={null}>
-            <Loop />
             <Projects />
             <About />
-            <Experiences />
-            <WorkWithMe />
+            <Experience />
             <Contact leadType={leadType} onLeadType={setLeadType} />
           </Suspense>
         </main>

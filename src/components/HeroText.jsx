@@ -41,10 +41,10 @@ const HeroText = () => (
       </Reveal>
       <Reveal as="div" delay={0.4}><RoleMorph /></Reveal>
       <Reveal delay={0.55} className="mt-2 text-[0.82rem] leading-snug lg:leading-normal text-neutral-300 text-pretty lg:mt-5 lg:text-base">
-        <span className="hidden lg:inline">A strong model needs a strong harness. </span>I build the layer that orchestrates it, checks its work and asks a person to approve, so the model can do more while people stay in charge.
+        A strong model needs a strong harness. I build the layer that orchestrates it, checks its work and asks a person to approve, so the model can do more while people stay in charge.
       </Reveal>
       <motion.div className="mt-3 lg:mt-7" variants={v} initial="hidden" animate="visible" transition={{ delay: 0.7, duration: 0.5 }}>
-        <LiquidGlass as="a" href="#work-with-me" tone="teal" radius={999} bezel={16} blur={3} tilt={8} className="lg-btn">
+        <LiquidGlass as="a" href="#contact" tone="teal" radius={999} bezel={16} blur={3} tilt={8} className="lg-btn">
           Work with me <Icon icon={ArrowRight} size={18} tone="plain" />
         </LiquidGlass>
       </motion.div>

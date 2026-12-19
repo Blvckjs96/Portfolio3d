@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { AnimatePresence } from "framer-motion";
-import { Briefcase, Building2, Hammer, Mail, MessageSquare, Send, User } from "lucide-react";
+import { ArrowUpRight, Briefcase, Building2, Hammer, Mail, MessageSquare, Send, User } from "lucide-react";
 import LiquidGlass from "../components/LiquidGlass";
 import Icon from "../components/Icon";
 import Alert from "../components/Alert";
 import Turnstile from "../components/Turnstile";
+import { mySocials } from "../constants";
+import { getStage, setStage } from "../lib/stage";
 
 const TYPES = [
   ["job", "A role / hiring", Briefcase],
@@ -16,6 +18,14 @@ const HINT = {
   client: "Describe what you want built and by when.",
   other: "What would you like to talk about?",
 };
+
+const signalApproved = () => setStage({ sent: (getStage().sent || 0) + 1 }); // the scene lets the signal through the checkpoint
+const OFFER = [
+  "Full-stack web apps for small businesses: React, Node.js and PostgreSQL, with JWT authentication and HTTPS.",
+  "AI features inside your product: retrieval over your documents, voice, streaming chat.",
+  "Databases and REST APIs built for performance and mobile screens.",
+];
+const STEPS = ["You send a brief.", "I read it myself and reply by email.", "We agree scope and price directly. There are no automated quotes."];
 
 const Contact = ({ leadType, onLeadType }) => {
   const [token, setToken] = useState("");
@@ -56,6 +66,7 @@ const Contact = ({ leadType, onLeadType }) => {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `Server error: ${res.status}`);
       setFormData({ name: "", email: "", company: "", message: "", hp_url: "" });
+      signalApproved();
       showAlertMessage("success", "Message received. I'll reply by email.");
     } catch (err) {
       showAlertMessage("danger", err.message || "Something went wrong. Please try again.");
@@ -65,21 +76,30 @@ const Contact = ({ leadType, onLeadType }) => {
   };
 
   return (
-    <section className="relative flex items-center c-space section-spacing" id="contact">
+    <section className="chapter chapter-last" id="contact" aria-labelledby="contact-title">
       {/* Alert lives outside the card so it's always fixed to the viewport */}
       <AnimatePresence>
         {showAlert && <Alert key="contact-alert" type={alertType} text={alertMessage} />}
       </AnimatePresence>
 
-      <LiquidGlass className="w-full max-w-md mx-auto lg-card" radius={32} bezel={26} tilt={2}>
-      <div className="flex flex-col items-center justify-center">
-        <div className="flex flex-col items-start w-full gap-5 mb-10">
-          <h2 className="text-heading">Contact</h2>
-          <p className="font-normal text-neutral-400">{HINT[leadType]}</p>
-          <p className="flex items-start gap-2 text-sm text-neutral-400">
-            <span className="mt-1.5 w-2 h-2 rounded-full bg-amber shrink-0" aria-hidden="true" />
-            I read every message myself. You'll get a confirmation on this page, not an automated email.
-          </p>
+      <div className="chapter-text lg:max-w-[18rem] xl:max-w-[20rem]">
+        <h2 id="contact-title" className="chapter-title">Work with me</h2>
+        <p className="mt-3 text-neutral-200 text-pretty">I take freelance full-stack projects and I'm open to full-time roles. Remote, from Texas.</p>
+        <div className="contact-more">
+          <h3 className="mt-5 font-medium text-aqua">What I build</h3>
+          <ul className="grid gap-2 mt-2 text-sm text-neutral-300">{OFFER.map((o) => <li key={o} className="text-pretty">{o}</li>)}</ul>
+          <h3 className="mt-5 font-medium text-aqua">How it works</h3>
+          <ol className="grid gap-1.5 pl-4 mt-2 text-sm list-decimal text-neutral-300">{STEPS.map((o) => <li key={o} className="text-pretty">{o}</li>)}</ol>
+        </div>
+        <div className="flex gap-5 mt-5 text-sm">
+          {mySocials.map((x) => <a key={x.name} href={x.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-neutral-200 hover:text-white duration-200">{x.name}<Icon icon={ArrowUpRight} size={16} /></a>)}
+        </div>
+      </div>
+
+      <LiquidGlass className="p-5 contact-form clear md:p-7" radius={32} bezel={26} blur={7} tilt={1.5}>
+        <div className="mb-4">
+          <h3 className="text-2xl font-semibold">Send a message</h3>
+          <p className="mt-1 text-sm text-neutral-200">{HINT[leadType]}</p>
         </div>
 
         <form className="w-full" onSubmit={handleSubmit}>
@@ -95,7 +115,7 @@ const Contact = ({ leadType, onLeadType }) => {
             aria-hidden="true"
           />
 
-          <fieldset className="mb-5">
+          <fieldset className="mb-3.5">
             <legend className="field-label">I'm writing about</legend>
             <div className="flex flex-wrap gap-2 mt-2">
               {TYPES.map(([value, label, Ic]) => (
@@ -108,7 +128,8 @@ const Contact = ({ leadType, onLeadType }) => {
             </div>
           </fieldset>
 
-          <div className="mb-5">
+          <div className="grid sm:grid-cols-2 sm:gap-x-3">
+          <div className="mb-3.5">
             <label htmlFor="name" className="inline-flex items-center gap-2 field-label">
               <Icon icon={User} size={16} />Full Name
             </label>
@@ -127,7 +148,7 @@ const Contact = ({ leadType, onLeadType }) => {
             />
           </div>
 
-          <div className="mb-5">
+          <div className="mb-3.5">
             <label htmlFor="email" className="inline-flex items-center gap-2 field-label">
               <Icon icon={Mail} size={16} />Email
             </label>
@@ -145,8 +166,9 @@ const Contact = ({ leadType, onLeadType }) => {
               disabled={isSending}
             />
           </div>
+          </div>
 
-          <div className="mb-5">
+          <div className="mb-3.5">
             <label htmlFor="company" className="inline-flex items-center gap-2 field-label">
               <Icon icon={Building2} size={16} />Company <span className="text-neutral-500">(optional)</span>
             </label>
@@ -163,14 +185,14 @@ const Contact = ({ leadType, onLeadType }) => {
             />
           </div>
 
-          <div className="mb-5">
+          <div className="mb-3.5">
             <label htmlFor="message" className="field-label">
               Message
             </label>
             <textarea
               id="message"
               name="message"
-              rows="4"
+              rows="3"
               maxLength={3000}
               className="field-input field-input-focus disabled:opacity-50 disabled:cursor-not-allowed"
               placeholder="A few lines is enough."
@@ -187,9 +209,8 @@ const Contact = ({ leadType, onLeadType }) => {
             <Icon icon={Send} size={18} tone="plain" />
             {isSending ? "Sending..." : "Send message"}
           </LiquidGlass>
+          <p className="mt-3 text-xs text-neutral-300 text-pretty">I read every message myself. You'll get a confirmation on this page, not an automated email.</p>
         </form>
-
-      </div>
       </LiquidGlass>
     </section>
   );

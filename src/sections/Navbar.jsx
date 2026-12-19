@@ -156,8 +156,7 @@ const Navbar = () => {
             className="min-w-[160px] md:min-w-0"
             contentClassName="flex items-center justify-between gap-3 md:justify-start md:gap-4"
             radius={999}
-            bezel={cfg.py + 10}
-            blur={3}
+            blur={14}
             tilt={5}
             initial={false}
             animate={{
@@ -199,8 +198,6 @@ const Navbar = () => {
               <LiquidGlass
                 className="md:hidden absolute top-full mt-2 min-w-[170px]"
                 radius={22}
-                bezel={16}
-                blur={6}
                 tilt={0}
                 initial={{ opacity: 0, y: -8, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}

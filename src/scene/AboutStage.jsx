@@ -5,7 +5,7 @@ import { Slab, Stream } from "./Glass";
 import Halo from "./Halo";
 import { NODES, drawIcon } from "../lib/icons";
 import photo from "../assets/about/jason.jpg";
-import { MONO, TEAL, TEAL_GLOW, faceUniforms, studio, useCanvasTexture, weight } from "./shared";
+import { MONO, TEAL, TEAL_GLOW, faceUniforms, sceneState, studio, useCanvasTexture, weight } from "./shared";
 
 const DESKTOP = { shield: [3.05, 5.7, 0.6], s: 1.18, photo: [6.2, 6.0, -0.5], ps: 1, globe: [3.4, 7.6, -9], gs: 4.6 };
 const MOBILE = { shield: [2.35, 6.9, 1.2], s: 0.8, photo: [-1.8, 9.5, -1.6], ps: 0.92, globe: [1.6, 8.6, -8], gs: 4.6 };
@@ -57,16 +57,19 @@ const RIM = {
 const STACK = [["terminal", "Python"], ["braces", "TypeScript"], ["atom", "React"], ["server", "Node.js"], ["zap", "FastAPI"], ["database", "PostgreSQL"], ["leaf", "MongoDB"], ["boxes", "ChromaDB"], ["layers", "Redis"]];
 function Tech({ kind, label, angle, ring }) {
   const s = useRef();
-  const paint = useMemo(() => (c, w) => { drawIcon(c, NODES[kind], w / 2 - 56, 14, 112, "#7cecf3", 1.6); c.font = `500 34px ${MONO}`; c.textAlign = "center"; c.fillStyle = "#c9f6f9"; c.fillText(label, w / 2, 172); }, [kind, label]);
+  const paint = useMemo(() => (c, w) => {
+    const g = c.createRadialGradient(w / 2, 96, 40, w / 2, 96, 126); g.addColorStop(0, "rgba(3,14,18,.92)"); g.addColorStop(0.62, "rgba(3,14,18,.82)"); g.addColorStop(1, "rgba(3,14,18,0)"); c.fillStyle = g; c.fillRect(0, 0, w, 192); // orbit lines pass behind the label
+    drawIcon(c, NODES[kind], w / 2 - 56, 14, 112, "#7cecf3", 1.6); c.font = `500 34px ${MONO}`; c.textAlign = "center"; c.fillStyle = "#c9f6f9"; c.fillText(label, w / 2, 172); }, [kind, label]);
   const tex = useCanvasTexture(256, 192, paint);
   useFrame(({ clock }) => {
     const a = angle + clock.elapsedTime * ring.speed, x = Math.cos(a) * ring.r, z = Math.sin(a) * ring.r;
     s.current.position.set(x, 0, z);
     s.current.material.opacity = (0.6 + 0.4 * THREE.MathUtils.smoothstep(z, -ring.r * 0.6, ring.r * 0.5)) * weight(2);
   });
-  return <sprite ref={s} scale={[0.36, 0.27, 1]} raycast={() => null}><spriteMaterial map={tex} transparent depthWrite={false} toneMapped={false} /></sprite>;
+  return <sprite ref={s} renderOrder={2} scale={[0.36, 0.27, 1]} raycast={() => null}><spriteMaterial map={tex} transparent depthWrite={false} toneMapped={false} /></sprite>;
 }
-const ORBITS = [{ r: 1.32, speed: 0.13, tilt: [0.95, 0, 0.16] }, { r: 1.62, speed: -0.09, tilt: [0.75, 0, -0.2] }];
+// same pace on both rings and one shared set of slots, so two names never land on each other
+const ORBITS = [{ r: 1.32, speed: 0.13, tilt: [0.95, 0, 0.16] }, { r: 1.62, speed: 0.13, tilt: [0.75, 0, -0.2] }];
 function Globe({ position, scale }) {
   const spin = useRef(), dots = useRef(), rim = useRef();
   const [geo] = useState(() => new THREE.BufferGeometry());
@@ -100,7 +103,7 @@ function Globe({ position, scale }) {
       {ORBITS.map((o, k) => (
         <group key={k} rotation={o.tilt}>
           <mesh rotation={[Math.PI / 2, 0, 0]} raycast={() => null}><torusGeometry args={[o.r, 0.0022, 6, 160]} /><meshBasicMaterial color={new THREE.Color(TEAL).multiplyScalar(0.8)} transparent opacity={0.6} depthWrite={false} toneMapped={false} /></mesh>
-          {STACK.filter((_, i) => i % 2 === k).map(([kind, label], i, l) => <Tech key={label} kind={kind} label={label} ring={o} angle={(i / l.length) * Math.PI * 2} />)}
+          {STACK.map(([kind, label], i) => i % 2 === k && <Tech key={label} kind={kind} label={label} ring={o} angle={(i / STACK.length) * Math.PI * 2} />)}
         </group>
       ))}
     </group>
@@ -122,9 +125,9 @@ function Photo({ position, scale }) {
   }, [img]);
   const tex = useCanvasTexture(696, 888, paint);
   const uniforms = useMemo(() => faceUniforms(PW, PH), []);
-  useFrame(({ clock, pointer }) => {
+  useFrame(({ clock }) => {
     const t = clock.elapsedTime, w = weight(2);
-    g.current.position.set(position[0] + (1 - w) * 3, position[1] + Math.sin(t * 0.55) * 0.07, position[2]); g.current.rotation.set(-pointer.y * 0.05, (position[0] > 0 ? -0.26 : 0.18) + pointer.x * 0.08, 0); g.current.scale.setScalar(scale);
+    g.current.position.set(position[0] + (1 - w) * 3, position[1] + Math.sin(t * 0.55) * 0.07, position[2]); g.current.rotation.set(-sceneState.py * 0.05, (position[0] > 0 ? -0.26 : 0.18) + sceneState.px * 0.08, 0); g.current.scale.setScalar(scale);
     uniforms.show.value = w; uniforms.sweep.value = Math.sin(t * 0.35) * 0.5; pic.current.material.opacity = w;
   });
   return (

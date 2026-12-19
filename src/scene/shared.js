@@ -24,6 +24,7 @@ export const AZ = [0, 0.62, 1.22, 1.86, 2.48];
 // Shared mutable state, written by the camera rig and the gestures, read inside useFrame loops.
 export const sceneState = {
   t: 0, hold: 0, az: 0, approve: -1, focus: null, point: null, flash: 0,
+  px: 0, py: 0, // where the visitor leans: mouse on desktop, tilt or a slow drift on phones; always damped
   handR: new THREE.Vector3(), handL: new THREE.Vector3(),
 };
 export const weight = (i) => smooth(clamp01(1 - Math.abs(sceneState.t - i) * 1.7));
@@ -55,6 +56,10 @@ export function useCanvasTexture(w, h, paint) {
 }
 export const DISPLAY = '"Funnel Display", system-ui, sans-serif';
 export const MONO = '"Geist Mono", ui-monospace, Menlo, monospace';
+// Shade under the words on a 3D pane: beams cross behind the pane, never through the text.
+export function shade(g, w, h, a = 0.55) {
+  g.save(); g.filter = "blur(26px)"; g.fillStyle = `rgba(3,14,18,${a})`; g.beginPath(); g.roundRect(34, 34, w - 68, h - 68, 60); g.fill(); g.restore();
+}
 export function wrapText(g, text, x, y, width, line, max = 9) {
   let row = "", n = 0;
   for (const word of text.split(" ")) {

@@ -23,9 +23,9 @@ const Experience = () => {
         <ul className="chapter-picks" data-flat={flat}>
           {experiences.map((e, i) => (
             <li key={e.date}>
-              <button type="button" className="pick" data-on={year === i} aria-expanded={year === i} aria-controls="exp-detail" onClick={() => setStage({ year: year === i ? -1 : i })}>
+              <LiquidGlass as="button" type="button" radius={999} blur={12} className="pick" data-on={year === i} aria-expanded={year === i} aria-controls="exp-detail" onClick={() => setStage({ year: year === i ? -1 : i })}>
                 <span className="font-mono text-aqua">{e.year}</span><span>{e.job.replace(" (CTO)", "").replace(" University", "")}</span>
-              </button>
+              </LiquidGlass>
               {flat && <div className="mt-2 mb-4"><p>{e.title}, {e.job}. {e.date}</p><Details item={e} /></div>}
             </li>
           ))}
@@ -34,7 +34,7 @@ const Experience = () => {
           <AnimatePresence mode="wait">
             {item && !flat && (
               <motion.div key={year} initial={{ opacity: 0, y: 36, clipPath: "inset(0 0 100% 0 round 28px)" }} animate={{ opacity: 1, y: 0, clipPath: "inset(0 0 0% 0 round 28px)" }} exit={{ opacity: 0, y: 18 }} transition={{ duration: 0.5, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}>
-                <LiquidGlass radius={28} bezel={22} blur={9} tilt={1.5} className="p-4 clear md:p-6">
+                <LiquidGlass radius={28} tilt={1.5} className="p-4 md:p-6">
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <h3 className="text-lg leading-tight font-semibold md:text-2xl">{item.title}</h3>

@@ -49,7 +49,7 @@ function CaseStudy({ open, flat }) {
               <p className="console-label text-aqua">{p.flagship ? "Flagship · " : ""}{p.status}</p>
               <h3 id="case-title" className="flex items-center gap-3 mt-2 text-3xl font-semibold md:text-4xl"><Icon icon={ICONS[featuredProjects.indexOf(p)]} size={30} />{p.title}</h3>
             </div>
-            <LiquidGlass as="button" type="button" radius={999} bezel={12} blur={3} tilt={8} className="cursor-pointer shrink-0" contentClassName="p-3" aria-label="Close case study" onClick={close}>
+            <LiquidGlass as="button" type="button" radius={999} blur={10} tilt={8} className="cursor-pointer shrink-0" contentClassName="p-3" aria-label="Close case study" onClick={close}>
               <Icon icon={X} size={20} tone="plain" />
             </LiquidGlass>
           </div>
@@ -73,9 +73,9 @@ const Projects = () => {
         <ul className="chapter-picks" data-flat={flat}>
           {featuredProjects.map((p, i) => (
             <li key={p.id}>
-              <button type="button" className="pick" aria-haspopup="dialog" onClick={() => setStage({ project: i })}>
+              <LiquidGlass as="button" type="button" radius={999} blur={12} className="pick" aria-haspopup="dialog" onClick={() => setStage({ project: i })}>
                 <Icon icon={ICONS[i]} size={18} /><span>{p.title.replace(" POS System", "")}</span>
-              </button>
+              </LiquidGlass>
               {flat && <p className="mt-2 text-sm text-neutral-300">{p.summary}</p>}
             </li>
           ))}

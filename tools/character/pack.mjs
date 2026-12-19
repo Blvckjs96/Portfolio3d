@@ -11,8 +11,8 @@ const doc = await io.read(src);
 await doc.transform(dedup({ propertyTypes: ["Accessor", "Texture", "Skin"] }), prune({ keepLeaves: true }));
 doc.createExtension(KHRTextureBasisu).setRequired(true);
 for (const t of doc.getRoot().listTextures()) {
-  const nrm = listTextureSlots(t).includes("normalTexture"); const size = +(nrm ? ns : cs);
-  const png = await sharp(Buffer.from(t.getImage())).resize(size, size, { kernel: "lanczos3" }).png().toBuffer();
+  const nrm = listTextureSlots(t).includes("normalTexture"); const src = sharp(Buffer.from(t.getImage())); const size = Math.min(+(nrm ? ns : cs), (await src.metadata()).width);
+  const png = await src.resize(size, size, { kernel: "lanczos3" }).png().toBuffer();
   const k = await encodeToKTX2(new Uint8Array(png), { isUASTC: false, generateMipmap: true, isNormalMap: nrm, isPerceptual: !nrm, isSetKTX2SRGBTransferFunc: !nrm, qualityLevel: +q, compressionLevel: 3,
     imageDecoder: async (b) => { const { data, info } = await sharp(Buffer.from(b)).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { width: info.width, height: info.height, data: new Uint8Array(data) }; } });
   t.setImage(k).setMimeType("image/ktx2"); console.log(nrm ? "normal" : "color", size, (k.length / 1024).toFixed(0), "KB");

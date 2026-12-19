@@ -25,7 +25,7 @@ export const AZ = [0, 0.62, 1.22, 1.86, 2.48];
 export const sceneState = {
   t: 0, hold: 0, az: 0, approve: -1, focus: null, point: null, flash: 0,
   px: 0, py: 0, // where the visitor leans: mouse on desktop, tilt or a slow drift on phones; always damped
-  handR: new THREE.Vector3(), handL: new THREE.Vector3(),
+  handR: new THREE.Vector3(), handL: new THREE.Vector3(), tip: new THREE.Vector3(), // world: both palms, the tip of the pointing finger
 };
 export const weight = (i) => smooth(clamp01(1 - Math.abs(sceneState.t - i) * 1.7));
 

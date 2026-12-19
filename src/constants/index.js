@@ -49,21 +49,36 @@ export const featuredProjects = [
   },
 ];
 
+// oldest first: the timeline in the scene runs left to right
 export const experiences = [
   {
-    title: "Full-Stack Developer",
-    job: "Engenium (CTO)",
-    date: "Dec 2025 - Present",
+    title: "Bachelor of Computer Science",
+    short: "BS Computer Science",
+    job: "Texas A&M University",
+    date: "2023 - 2025",
+    year: "2023",
     contents: [
-      "Built an AI-powered RAG system with a FastAPI backend, integrating the ChromaDB vector database and the Perplexity API for document retrieval.",
-      "Developed a cross-platform Electron desktop app using React 19, TypeScript and Tailwind CSS, with a real-time streaming chat interface.",
-      "Architected a multi-service system with Redis persistence and OAuth2 app integrations for Jira, Slack and Confluence.",
+      "Bachelor of Computer Science, Texas A&M University, 2023 - 2025. Graduated.",
+      "Associate of Computer Science, Houston Community College, 2020 - 2022.",
+    ],
+  },
+  {
+    title: "Freelance Full-Stack Developer",
+    short: "Freelance Full-Stack Developer",
+    job: "Self-Employed",
+    date: "Jan 2023 - Present",
+    year: "2023",
+    contents: [
+      "Built and deployed full-stack web applications for small businesses using React, Node.js and PostgreSQL, with JWT authentication and HTTPS encryption.",
+      "Designed databases and RESTful APIs for performance and mobile responsiveness.",
     ],
   },
   {
     title: "Software Development Intern",
+    short: "Software Development Intern",
     job: "SuperINTRO",
     date: "Nov 2024 - Jan 2025",
+    year: "2024",
     contents: [
       "Developed real-time voice processing features using Twilio and OpenAI APIs.",
       "Built responsive user interfaces with React and TypeScript.",
@@ -72,21 +87,15 @@ export const experiences = [
     ],
   },
   {
-    title: "Freelance Full-Stack Developer",
-    job: "Self-Employed",
-    date: "Jan 2023 - Present",
+    title: "Full-Stack Developer",
+    short: "Full-Stack Developer",
+    job: "Engenium (CTO)",
+    date: "Dec 2025 - Present",
+    year: "2025",
     contents: [
-      "Built and deployed full-stack web applications for small businesses using React, Node.js and PostgreSQL, with JWT authentication and HTTPS encryption.",
-      "Designed databases and RESTful APIs for performance and mobile responsiveness.",
-    ],
-  },
-  {
-    title: "Bachelor of Computer Science",
-    job: "Texas A&M University",
-    date: "2023 - 2025",
-    contents: [
-      "Bachelor of Computer Science, Texas A&M University, 2023 - 2025. Graduated.",
-      "Associate of Computer Science, Houston Community College, 2020 - 2022.",
+      "Built an AI-powered RAG system with a FastAPI backend, integrating the ChromaDB vector database and the Perplexity API for document retrieval.",
+      "Developed a cross-platform Electron desktop app using React 19, TypeScript and Tailwind CSS, with a real-time streaming chat interface.",
+      "Architected a multi-service system with Redis persistence and OAuth2 app integrations for Jira, Slack and Confluence.",
     ],
   },
 ];

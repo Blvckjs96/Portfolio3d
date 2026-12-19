@@ -1,59 +1,50 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
-import { AMBER, AMBER_GLOW, TEAL, TEAL_GLOW, glow, useLabel } from "./shared";
+import { Core } from "./HeroStage";
+import { LiveFiber, Slab } from "./Glass";
+import { Rings } from "./Hall";
+import { NODES, drawIcon } from "../lib/icons";
+import { AMBER_GLOW, DISPLAY, MONO, TEAL_GLOW, clamp01, faceUniforms, sceneState, useCanvasTexture, weight } from "./shared";
 
-const A = new THREE.Vector3(-6.2, 2.6, 0);   // inbox
-const C = new THREE.Vector3(-3.0, 3.0, 0);   // approval checkpoint
-const B = new THREE.Vector3(5.6, 2.6, 0);    // CRM
+const DESKTOP = { gate: [3.8, 6.7, 0.4], s: 1, core: [4.1, 2.9, -0.4], cs: 0.95, end: [10.5, 5.2, -1] };
+const MOBILE = { gate: [2.5, 8.2, -0.4], s: 0.9, core: [2.7, 3.0, 0.6], cs: 0.75, end: [2.7, -0.5, 2.5] };
+const W = 1.9, H = 2.3;
 
-// Contact: a message travels to the checkpoint, waits for approval (amber), then continues to the CRM.
-export default function SignalStage() {
-  const packet = useRef(), packetMat = useRef(), ring = useRef(), ringMat = useRef(), rows = useRef([]);
-  const teal = useMemo(() => new THREE.Color(TEAL), []);
-  const amber = useMemo(() => new THREE.Color(AMBER), []);
-  const l1 = useMemo(() => new THREE.LineCurve3(A, C), []);
-  const l2 = useMemo(() => new THREE.CatmullRomCurve3([C, new THREE.Vector3(1, 3.4, -1), B]), []);
-  const geo1 = useMemo(() => new THREE.TubeGeometry(l1, 24, 0.014, 6), [l1]);
-  const geo2 = useMemo(() => new THREE.TubeGeometry(l2, 64, 0.014, 6), [l2]);
-  const inboxTex = useLabel("INBOX", { w: 256, h: 64, size: 34 });
-  const crmTex = useLabel("CRM", { w: 256, h: 64, size: 34 });
-  const gateTex = useLabel("APPROVE", { w: 320, h: 64, size: 34, color: "#ffd48a" });
-  useFrame(({ clock }) => {
-    const u = (clock.elapsedTime % 8) / 8;
-    let pos, wait = 0, done = 0;
-    if (u < 0.36) pos = l1.getPoint(u / 0.36);
-    else if (u < 0.6) { pos = C; wait = Math.sin(((u - 0.36) / 0.24) * Math.PI); }
-    else { pos = l2.getPoint(Math.min(1, (u - 0.6) / 0.34)); done = u > 0.94 ? 1 : 0; }
-    packet.current.position.copy(pos);
-    packetMat.current.color.copy(teal).lerp(amber, u >= 0.36 && u < 0.6 ? 1 : 0).multiplyScalar(3);
-    ring.current.scale.setScalar(1 + wait * 0.18);
-    ringMat.current.color.copy(AMBER_GLOW).multiplyScalar(0.5 + wait * 1.2);
-    rows.current.forEach((m, i) => m && m.color.copy(i === 0 && done ? AMBER_GLOW : glow(TEAL, 1.2)));
+// Contact: a message reaches the checkpoint, waits for his open hand, and only then runs on into the form.
+export default function SignalStage({ isMobile }) {
+  const L = isMobile ? MOBILE : DESKTOP, gate = useRef(), txt = useRef(), core = useRef(), end = useRef();
+  const face = useCanvasTexture(570, 690, useMemo(() => (c, w) => {
+    drawIcon(c, NODES.security, w / 2 - 92, 92, 184, "#ffd08a", 1.35);
+    c.textAlign = "center"; c.fillStyle = "#fff3dd"; c.font = `600 66px ${DISPLAY}`; c.fillText("Checkpoint", w / 2, 400);
+    c.font = `500 40px ${MONO}`; c.fillStyle = "#ffd9a3"; c.fillText("I approve,", w / 2, 500); c.fillText("then it acts.", w / 2, 556);
+  }, []));
+  const uniforms = useMemo(() => faceUniforms(W, H), []);
+  const at = useMemo(() => ({ gate: new THREE.Vector3(), core: new THREE.Vector3(), end: new THREE.Vector3() }), []);
+  const { handL } = sceneState;
+  useFrame(({ clock, pointer }, dt) => {
+    const t = clock.elapsedTime, w = weight(4);
+    gate.current.position.set(L.gate[0], L.gate[1] + Math.sin(t * 0.6) * 0.07, L.gate[2]); gate.current.rotation.set(-pointer.y * 0.05, -0.2 + pointer.x * 0.08, 0); gate.current.scale.setScalar(L.s * (0.4 + 0.6 * w));
+    uniforms.show.value = w; uniforms.flash.value = THREE.MathUtils.damp(uniforms.flash.value, (0.28 + sceneState.flash) * w, 8, dt); uniforms.sweep.value = Math.sin(t * 0.4) * 0.5; txt.current.material.opacity = w;
+    gate.current.getWorldPosition(at.gate); core.current.getWorldPosition(at.core); end.current.getWorldPosition(at.end);
   });
+  const a = () => sceneState.approve;
   return (
-    <group position={[0, 0, -2]}>
-      <mesh geometry={geo1}><meshBasicMaterial color={glow(TEAL, 1.6)} toneMapped={false} transparent opacity={0.6} /></mesh>
-      <mesh geometry={geo2}><meshBasicMaterial color={glow(TEAL, 1.6)} toneMapped={false} transparent opacity={0.6} /></mesh>
-      <mesh ref={packet}><boxGeometry args={[0.28, 0.2, 0.04]} /><meshBasicMaterial ref={packetMat} color={TEAL_GLOW} toneMapped={false} /></mesh>
-      {/* approval checkpoint: the only amber */}
-      <group position={C.toArray()}>
-        <mesh ref={ring}><torusGeometry args={[0.55, 0.02, 10, 64]} /><meshBasicMaterial ref={ringMat} color={AMBER_GLOW} toneMapped={false} /></mesh>
-        <mesh position={[0, -0.95, 0]}><planeGeometry args={[1.6, 0.32]} /><meshBasicMaterial map={gateTex} transparent toneMapped={false} /></mesh>
+    <group>
+      <group ref={gate} position={L.gate}>
+        <Slab w={W} h={H} uniforms={uniforms}><mesh ref={txt} position={[0, 0, 0.1]} raycast={() => null}><planeGeometry args={[W, H]} /><meshBasicMaterial map={face} transparent depthWrite={false} toneMapped={false} /></mesh></Slab>
       </group>
-      {/* inbox + CRM glass panels */}
-      <group position={A.toArray()}>
-        <RoundedBox args={[1.5, 1.0, 0.05]} radius={0.06}><meshPhysicalMaterial color="#dff6f8" transmission={0.92} thickness={0.35} roughness={0.12} transparent /></RoundedBox>
-        <mesh position={[-0.2, 0.55, 0.05]}><planeGeometry args={[0.8, 0.2]} /><meshBasicMaterial map={inboxTex} transparent toneMapped={false} /></mesh>
-      </group>
-      <group position={B.toArray()} rotation={[0, -0.3, 0]}>
-        <RoundedBox args={[2.2, 1.5, 0.05]} radius={0.06}><meshPhysicalMaterial color="#dff6f8" transmission={0.92} thickness={0.35} roughness={0.12} transparent /></RoundedBox>
-        <mesh position={[-0.55, 0.9, 0.05]}><planeGeometry args={[0.8, 0.2]} /><meshBasicMaterial map={crmTex} transparent toneMapped={false} /></mesh>
-        {[0.4, 0, -0.4].map((y, i) => (
-          <mesh key={y} position={[0, y, 0.04]}><boxGeometry args={[1.7, 0.1, 0.005]} /><meshBasicMaterial ref={(el) => (rows.current[i] = el)} color={glow(TEAL, 1.2)} toneMapped={false} transparent opacity={0.9} /></mesh>
-        ))}
-      </group>
+      <group position={L.core}><group ref={core}><Core position={[0, 0, 0]} scale={L.cs} /></group></group>
+      <group ref={end} position={L.end} />
+      <Rings position={[L.core[0], 0.03, L.core[2]]} size={6} gain={1.2} />
+      {[0, 1, 2].map((k) => (
+        <LiveFiber key={k} from={handL} to={at.gate} lift={0.25 + k * 0.22} back={k * 0.2} phase={k * 0.3} width={0.24} color={AMBER_GLOW}
+          drive={(u) => { u.boost.value = sceneState.flash * 1.5; u.tint.value.copy(AMBER_GLOW).multiplyScalar((k ? 0.28 : 0.6) * weight(4)); }} />
+      ))}
+      {[at.core, at.end].map((to, n) => [0, 1, 2].map((k) => (
+        <LiveFiber key={`${n}${k}`} from={n ? at.core : at.gate} to={to} lift={(n ? -0.6 : 0.5) + k * 0.35} back={k * 0.3} phase={k * 0.35 + n} width={0.24}
+          drive={(u) => { const go = a() >= 0 ? clamp01((a() - 0.45 - n * 0.2) * 4) * (1 - a()) * 4 : 0; u.boost.value = go; u.tint.value.copy(TEAL_GLOW).multiplyScalar((k ? 0.35 : 0.75) * weight(4)); }} />
+      )))}
     </group>
   );
 }

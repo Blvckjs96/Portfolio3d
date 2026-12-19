@@ -18,7 +18,7 @@ import { AZ, BG, CHAPTERS, LAYOUT, TEAL, UNIT, clamp01, sceneState, smooth } fro
 const DESKTOP = [null,
   { cam: [0.2, 6.7, 18.4], look: [0.1, 5.0, 0] },
   { cam: [-0.4, 6.2, 15.4], look: [-0.7, 5.35, 0] },
-  { cam: [2.6, 7.0, 18.8], look: [4.4, 5.0, 0] },
+  { cam: [2.0, 6.9, 19.6], look: [4.1, 5.0, 0] },
   { cam: [1.6, 6.3, 16.2], look: [2.5, 4.9, 0] },
 ];
 const MOBILE = [null,
@@ -94,8 +94,11 @@ function Rig({ isMobile }) {
     if (isMobile) { cams[1].y -= M.open * 3.4; looks[1].y -= M.open * 3.4; } else { cams[1].x += M.open * 5.4; looks[1].x += M.open * 5.4; }
     const i = Math.min(CHAPTERS.length - 2, Math.floor(sceneState.t)), f = smooth(clamp01(sceneState.t - i)), away = Math.sin(f * Math.PI);
     cam.copy(cams[i]).lerp(cams[i + 1], f); look.copy(looks[i]).lerp(looks[i + 1], f);
-    cam.multiplyScalar(1 + away * 0.1); cam.y += away * 0.7;
-    const drift = sceneState.t > 0.5 ? (sceneState.hold - 0.5) * 0.12 * (1 - away) : 0;
+    // between chapters the camera swings wide around him, low over the floor, and the near columns sweep past the lens
+    cam.multiplyScalar(1 + away * (isMobile ? 0.1 : 0.2)); cam.y += away * (i % 2 ? 1.1 : -1.4); look.y += away * 0.5;
+    // inside a chapter it never stops: a slow orbit, a push in, and along the years a real travelling shot
+    const h = (sceneState.hold - 0.5) * (1 - away), here = Math.round(sceneState.t), slide = here === 3 ? h * (isMobile ? 0.5 : 1.1) : 0, drift = here === 1 ? h * 0.22 : here === 2 ? h * 0.1 : here === 3 ? h * -0.16 : 0;
+    cam.x += slide * 2.6; look.x += slide; if (here === 2) cam.z -= h * 1.1;
     sceneState.az = AZ[i] + (AZ[i + 1] - AZ[i]) * f;
     const time = state.clock.elapsedTime, lean = !isMobile ? state.pointer : tilt.current ?? { x: Math.sin(time * 0.32) * 0.7, y: Math.sin(time * 0.23) * 0.5 };
     sceneState.px = THREE.MathUtils.damp(sceneState.px, lean.x, 2.2, dt); sceneState.py = THREE.MathUtils.damp(sceneState.py, lean.y, 2.2, dt);

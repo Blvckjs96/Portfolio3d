@@ -84,7 +84,7 @@ function Panel({ kind, label, position, rotY, scale, seed, anchor, live, hand })
     if (!m.slow) { if (hand.lengthSq() === 0) m.pull.set(0, 0, 0); else m.slow = hand.clone(); }
     if (m.slow) { m.slow.lerp(hand, 1 - Math.exp(-0.5 * dt)); m.world.copy(hand).sub(m.slow).clampLength(0, 0.5); m.pull.lerp(m.world, 1 - Math.exp(-3 * dt)); }
     const out = Math.max(0, sceneState.t - 0.12); // the glass drifts apart as the camera leaves
-    o.position.set(position[0] + m.pull.x * 0.45 + Math.sin(t * 0.5) * 0.03 + Math.sign(position[0] - 1.9) * out * 3, position[1] + m.pull.y * 0.6 + Math.sin(t * 0.7) * 0.04 + out * 2.5, D(o.position.z, position[2] + k * 0.5, 5, dt));
+    o.position.set(position[0] + (position[0] > 1.9 ? Math.min(0, m.pull.x) : m.pull.x) * 0.45 + Math.sin(t * 0.5) * 0.03 + Math.sign(position[0] - 1.9) * out * 3, position[1] + m.pull.y * 0.6 + Math.sin(t * 0.7) * 0.04 + out * 2.5, D(o.position.z, position[2] + k * 0.5, 5, dt));
     o.rotation.y = D(o.rotation.y, rotY + pointer.x * 0.14 + m.pull.x * 0.5, 4, dt);
     o.rotation.x = D(o.rotation.x, -pointer.y * 0.1 - m.pull.y * 0.4, 4, dt);
     uniforms.hover.value = D(uniforms.hover.value, k, 6, dt);
@@ -111,7 +111,7 @@ function Atmosphere({ center }) {
   const [x, y] = center;
   return (
     <group>
-      <Halo color="#1fa3ad" size={17} opacity={0.5} position={[x - 1, y + 1.5, -9]} />
+      <Halo color="#1fa3ad" size={17} opacity={0.22} position={[x - 1, y + 1.5, -9]} />
       <Halo color="#5a49d6" size={13} opacity={0.38} position={[x + 5, y - 1.5, -8]} />
       <Halo color="#9df3f7" size={6} opacity={0.2} position={[x, y + 1.9, -3]} />
       <Sparkles count={70} scale={[13, 10, 8]} position={[x, y, -3.5]} size={2.6} speed={0.25} opacity={0.55} color="#9df3f7" />

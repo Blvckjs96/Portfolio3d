@@ -96,7 +96,7 @@ export default function ProjectsStage({ isMobile }) {
       ))}
       {/* the decision: light runs from the hand to the chosen screen */}
       {open >= 0 && (
-        <LiveFiber key={`b${open}`} from={handL} to={live[open]} lift={0.5} back={0} width={0.3} color={AMBER_GLOW}
+        <LiveFiber key={`b${open}`} from={sceneState.tip} to={live[open]} lift={0.5} back={0} width={0.3} color={AMBER_GLOW}
           drive={(u, _, dt) => { beam.k = u.reach.value === 1 && !beam.on ? 0 : beam.k; beam.on = open; u.reach.value = beam.k = Math.min(1, beam.k + dt * 1.9); }} />
       )}
       <Stream points={sweep} strands={6} spread={0.7} radius={0.016} gain={0.9} />

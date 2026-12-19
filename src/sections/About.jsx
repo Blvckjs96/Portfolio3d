@@ -1,6 +1,7 @@
 import { BadgeCheck, Sparkles, Zap } from "lucide-react";
 import photo from "../assets/about/jason.jpg";
 import Icon from "../components/Icon";
+import LiquidGlass from "../components/LiquidGlass";
 import { useStage } from "../lib/stage";
 
 const STEPS = [
@@ -14,7 +15,7 @@ const About = () => {
   return (
     <section className="chapter" id="about" aria-labelledby="about-title">
       <div className="chapter-pin chapter-low">
-        <div className="chapter-text lg:max-w-[27rem] xl:max-w-[31rem]">
+        <LiquidGlass radius={32} tint={0.74} tilt={1.5} className="p-5 md:p-7 lg:max-w-[29rem] xl:max-w-[33rem]">
           <p className="text-aqua">About</p>
           <h2 id="about-title" className="mt-1 chapter-title">The human stays <span className="text-aqua">in the loop.</span></h2>
           {/* with 3D on, the photo hangs in the scene as a glass frame */}
@@ -33,7 +34,7 @@ const About = () => {
           <p className="mt-5 text-sm text-neutral-300 text-pretty">
             Python, TypeScript and JavaScript across React, Node.js and FastAPI, with PostgreSQL, MongoDB, ChromaDB and Redis behind them.
           </p>
-        </div>
+        </LiquidGlass>
       </div>
     </section>
   );

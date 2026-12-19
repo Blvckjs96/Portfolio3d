@@ -5,7 +5,7 @@ import { LiveFiber, Slab, Stream } from "./Glass";
 import { NODES, drawIcon } from "../lib/icons";
 import { featuredProjects } from "../constants";
 import { caseRect, setStage, useStage } from "../lib/stage";
-import { AMBER_GLOW, DISPLAY, MONO, TEAL_GLOW, faceUniforms, onGlass, sceneState, smooth, useCanvasTexture, weight, wrapText } from "./shared";
+import { AMBER_GLOW, DISPLAY, MONO, TEAL_GLOW, faceUniforms, onGlass, sceneState, shade, smooth, useCanvasTexture, weight, wrapText } from "./shared";
 
 const W = 4.1, H = 2.9;
 // an arc around him: one screen at each side, the middle one closest
@@ -19,6 +19,7 @@ function Screen({ i, at, small, live }) {
   const paint = useMemo(() => (c, w, h) => {
     const x = 70;
     // project mark, drawn as light inside the glass
+    shade(c, w, h);
     c.globalAlpha = 0.5; c.strokeStyle = "#33c2cc"; c.lineWidth = 2;
     [150, 205, 262].forEach((r, k) => { c.setLineDash([3 + k * 5, 13]); c.beginPath(); c.arc(w - 235, 250, r, 0, 7); c.stroke(); });
     c.setLineDash([]); c.globalAlpha = 1;
@@ -36,12 +37,12 @@ function Screen({ i, at, small, live }) {
   const m = useMemo(() => ({ k: 0, pos: new THREE.Vector3(), q: new THREE.Quaternion(), q0: new THREE.Quaternion(), e: new THREE.Euler(), inv: new THREE.Matrix4(), s: new THREE.Vector3(), home: new THREE.Vector3(), f: new THREE.Vector3() }), []);
   const art = useRef();
   useEffect(() => () => { sceneState.focus = null; }, []);
-  useFrame(({ clock, camera, size, pointer }, dt) => {
+  useFrame(({ clock, camera, size }, dt) => {
     const o = g.current, t = clock.elapsedTime + i * 2.1, D = THREE.MathUtils.damp, w = weight(1);
     m.k = D(m.k, open ? 1 : 0, open ? 3.6 : 4.6, dt);
     const k = smooth(m.k), rise = 1 - w;
     m.home.set(at.p[0] * (1 + rise * 0.8), at.p[1] + Math.sin(t * 0.6) * 0.07 + rise * 3, at.p[2] + (hover && !open ? 0.45 : 0) - rise * 4);
-    m.q0.setFromEuler(m.e.set(-pointer.y * 0.05, at.r + pointer.x * 0.08, 0));
+    m.q0.setFromEuler(m.e.set(-sceneState.py * 0.05, at.r + sceneState.px * 0.08, 0));
     o.position.lerp(m.home, 1 - Math.exp(-9 * dt));
     if (k < 0.001) { o.quaternion.copy(m.q0); o.scale.setScalar(at.s * (0.5 + 0.5 * w)); o.position.copy(m.home); } else {
       // fly to the place the page keeps free for the case study, and fit it exactly
@@ -70,7 +71,7 @@ function Screen({ i, at, small, live }) {
       onPointerOut={() => { setHover(false); sceneState.focus = null; document.body.style.cursor = ""; }}
       onClick={(e) => { if (weight(1) < 0.7 || !onGlass(e)) return; e.stopPropagation(); setStage({ project: i }); }}>
       <Slab w={W} h={H} uniforms={uniforms}>
-        <mesh ref={art} position={[0, 0, 0.1]} raycast={() => null}>
+        <mesh ref={art} renderOrder={3} position={[0, 0, 0.1]} raycast={() => null}>
           <planeGeometry args={[W, H]} />
           <meshBasicMaterial map={tex} transparent toneMapped={false} depthWrite={false} />
         </mesh>

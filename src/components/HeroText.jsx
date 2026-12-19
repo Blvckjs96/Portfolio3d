@@ -30,7 +30,7 @@ const Reveal = ({ delay, className, children, as: Tag = "p" }) => {
 };
 
 const HeroText = () => (
-  <LiquidGlass className="z-10 mt-[5.25rem] w-full max-w-[34rem] lg:max-w-[26rem] xl:max-w-[34rem] lg:mt-36 mx-auto lg:mx-0" radius={36} bezel={26} blur={12} tilt={3} float morph>
+  <LiquidGlass className="z-10 mt-[5.25rem] w-full max-w-[34rem] lg:max-w-[26rem] xl:max-w-[34rem] lg:mt-36 mx-auto lg:mx-0" radius={36} tilt={3} float>
     <div className="px-5 py-4 lg:p-9">
       <Reveal delay={0.1} className="hidden items-center gap-2 px-3 py-1 text-sm lg:inline-flex rounded-full border border-white/15 bg-white/5 text-neutral-200">
         <span className="w-2 h-2 rounded-full bg-aqua" aria-hidden="true" />
@@ -44,11 +44,11 @@ const HeroText = () => (
         A strong model needs a strong harness. I build the layer that orchestrates it, checks its work and asks a person to approve, so the model can do more while people stay in charge.
       </Reveal>
       <motion.div className="mt-3 lg:mt-7" variants={v} initial="hidden" animate="visible" transition={{ delay: 0.7, duration: 0.5 }}>
-        <LiquidGlass as="a" href="#contact" tone="teal" radius={999} bezel={16} blur={3} tilt={8} className="lg-btn">
+        <LiquidGlass as="a" href="#contact" radius={999} blur={10} tint={0.45} tilt={8} className="lg-btn">
           Work with me <Icon icon={ArrowRight} size={18} tone="plain" />
         </LiquidGlass>
       </motion.div>
-      <p className="hidden mt-6 text-sm font-mono text-neutral-400 lg:block">React · Node.js · TypeScript · LLMs</p>
+      <p className="hidden mt-6 text-sm font-mono text-neutral-300 lg:block">React · Node.js · TypeScript · LLMs</p>
     </div>
   </LiquidGlass>
 );

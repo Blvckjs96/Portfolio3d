@@ -96,7 +96,7 @@ const Contact = ({ leadType, onLeadType }) => {
         </div>
       </div>
 
-      <LiquidGlass className="p-5 contact-form clear md:p-7" radius={32} bezel={26} blur={7} tilt={1.5}>
+      <LiquidGlass className="p-5 contact-form md:p-7" radius={32} tint={0.68} tilt={1.5}>
         <div className="mb-4">
           <h3 className="text-2xl font-semibold">Send a message</h3>
           <p className="mt-1 text-sm text-neutral-200">{HINT[leadType]}</p>
@@ -170,7 +170,7 @@ const Contact = ({ leadType, onLeadType }) => {
 
           <div className="mb-3.5">
             <label htmlFor="company" className="inline-flex items-center gap-2 field-label">
-              <Icon icon={Building2} size={16} />Company <span className="text-neutral-500">(optional)</span>
+              <Icon icon={Building2} size={16} />Company <span className="text-neutral-300">(optional)</span>
             </label>
             <input
               id="company"
@@ -205,7 +205,7 @@ const Contact = ({ leadType, onLeadType }) => {
 
           <Turnstile onToken={setToken} />
 
-          <LiquidGlass as="button" type="submit" disabled={isSending} radius={999} bezel={16} blur={3} tilt={4} className="w-full mt-2 lg-btn" contentClassName="justify-center w-full">
+          <LiquidGlass as="button" type="submit" disabled={isSending} radius={999} blur={10} tint={0.45} tilt={4} className="w-full mt-2 lg-btn" contentClassName="justify-center w-full">
             <Icon icon={Send} size={18} tone="plain" />
             {isSending ? "Sending..." : "Send message"}
           </LiquidGlass>

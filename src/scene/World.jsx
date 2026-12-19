@@ -31,7 +31,24 @@ const ACES = 6; // ToneMappingMode.ACES_FILMIC of postprocessing, which is not a
 const UP = new THREE.Vector3(0, 1, 0);
 const V = () => new THREE.Vector3();
 
+// Phones: lean follows the device when it reports tilt without asking (iOS wants a permission prompt, so it drifts).
+function useTilt() {
+  const tilt = useRef(null);
+  useEffect(() => {
+    const f = (e) => {
+      if (e.gamma == null) return;
+      const t = (tilt.current ??= { g: e.gamma, b: e.beta, x: 0, y: 0 });
+      t.g += (e.gamma - t.g) * 0.01; t.b += (e.beta - t.b) * 0.01; // however the phone is held becomes the middle
+      t.x = THREE.MathUtils.clamp((e.gamma - t.g) / 18, -1, 1); t.y = THREE.MathUtils.clamp((t.b - e.beta) / 18, -1, 1);
+    };
+    window.addEventListener("deviceorientation", f);
+    return () => window.removeEventListener("deviceorientation", f);
+  }, []);
+  return tilt;
+}
+
 function Rig({ isMobile }) {
+  const tilt = useTilt();
   const m = useRef({ spans: CHAPTERS.map(() => [0, 0]), n: 0, card: 352, at: 0 });
   const { scene } = useThree();
   const tmp = useMemo(() => ({ cams: CHAPTERS.map(V), looks: CHAPTERS.map(V), cam: V(), look: V(), j: V() }), []);
@@ -80,7 +97,9 @@ function Rig({ isMobile }) {
     cam.multiplyScalar(1 + away * 0.1); cam.y += away * 0.7;
     const drift = sceneState.t > 0.5 ? (sceneState.hold - 0.5) * 0.12 * (1 - away) : 0;
     sceneState.az = AZ[i] + (AZ[i + 1] - AZ[i]) * f;
-    cam.x += state.pointer.x * 0.5; cam.y += state.pointer.y * 0.25;
+    const time = state.clock.elapsedTime, lean = !isMobile ? state.pointer : tilt.current ?? { x: Math.sin(time * 0.32) * 0.7, y: Math.sin(time * 0.23) * 0.5 };
+    sceneState.px = THREE.MathUtils.damp(sceneState.px, lean.x, 2.2, dt); sceneState.py = THREE.MathUtils.damp(sceneState.py, lean.y, 2.2, dt);
+    cam.x += sceneState.px * 0.9; cam.y += sceneState.py * 0.4;
     cam.applyAxisAngle(UP, sceneState.az + drift).multiplyScalar(k).add(tmp.j); look.applyAxisAngle(UP, sceneState.az).multiplyScalar(k).add(tmp.j);
     state.camera.position.copy(cam); state.camera.lookAt(look);
     scene.environmentRotation.set(0, sceneState.az, 0); // the soft studio light on him travels with the camera
@@ -106,12 +125,15 @@ function Lights({ jason }) {
 }
 
 function Chapters({ isMobile, mirror }) {
-  const refs = useRef([]), { jason } = LAYOUT[isMobile ? "mobile" : "desktop"], k = jason.scale / UNIT;
-  useFrame(() => refs.current.forEach((g, i) => g && (g.visible = Math.abs(sceneState.t - i) < (i ? 0.6 : 0.75))), -1);
+  const refs = useRef([]), hall = useRef(), { jason } = LAYOUT[isMobile ? "mobile" : "desktop"], k = jason.scale / UNIT;
+  useFrame(() => {
+    refs.current.forEach((g, i) => g && (g.visible = Math.abs(sceneState.t - i) < (i ? 0.6 : 0.75)));
+    hall.current.rotation.y = sceneState.px * 0.022; // the far layers slip a little further than the camera alone would show
+  }, -1);
   const place = (i) => (el) => (refs.current[i] = el);
   return (
     <>
-      <group position={jason.position} scale={k}><Hall isMobile={isMobile} mirror={mirror} /></group>
+      <group ref={hall} position={jason.position} scale={k}><Hall isMobile={isMobile} mirror={mirror} /></group>
       <Lights jason={jason} />
       <Jason {...jason} isMobile={isMobile} />
       <group ref={place(0)}><HeroStage isMobile={isMobile} /></group>
@@ -125,7 +147,7 @@ function Chapters({ isMobile, mirror }) {
 // Every chapter's shaders are built once at the start, so no chapter stutters when it first appears.
 function Warm() {
   const { gl, scene, camera } = useThree();
-  useEffect(() => { gl.compileAsync?.(scene, camera).catch(() => {}); }, [gl, scene, camera]);
+  useEffect(() => { gl.compile(scene, camera); /* not compileAsync: it polls materials that may be gone by then, and throws */ }, [gl, scene, camera]);
   return null;
 }
 
@@ -149,7 +171,7 @@ export default function World({ isMobile, onReady }) {
       dpr={[1, tier >= 2 ? 1.5 : 1]}
       frameloop={visible ? "always" : "never"}
       camera={{ fov: isMobile ? 55 : 38, near: 0.1, far: 160, position: [0.2, 2.7, 11] }}
-      gl={{ antialias: false, powerPreference: "high-performance" }}
+      gl={{ antialias: false, preserveDrawingBuffer: true, /* the page's glass reads this canvas */ powerPreference: "high-performance" }}
       eventSource={document.documentElement}
       eventPrefix="client"
       onCreated={onReady}

@@ -15,9 +15,9 @@ const RoleMorph = () => {
   }, []);
   return (
     <p className="mt-2 text-sm font-mono text-neutral-300 lg:mt-5 lg:text-base xl:text-xl" aria-live="off">
-      <span>I build </span>
+      <span className="leading-[1.5]">I build </span>
       <span className="role-stack text-aqua">
-        {ROLES.map((r, k) => <span key={r} data-on={k === i} aria-hidden={k !== i}>{r}</span>)}
+        {ROLES.map((r, k) => <span key={r} data-on={k === i ? "true" : k === (i + ROLES.length - 1) % ROLES.length ? "past" : "next"} aria-hidden={k !== i}>{r}</span>)}
       </span>
     </p>
   );

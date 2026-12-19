@@ -5,8 +5,8 @@ import LiquidGlass from "../components/LiquidGlass";
 import AnimatedIcon from "../components/Icon";
 
 const NAV_LINKS = [
-  { label: "Projects", href: "#projects", section: "projects", Icon: FolderOpen },
   { label: "About", href: "#about", section: "about", Icon: User },
+  { label: "Projects", href: "#projects", section: "projects", Icon: FolderOpen },
   { label: "Experience", href: "#experience", section: "experience", Icon: History },
   { label: "Contact", href: "#contact", section: "contact", Icon: Mail },
 ];

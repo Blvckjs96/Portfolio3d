@@ -23,8 +23,8 @@ const App = () => {
         <main id="main">
           <Hero />
           <Suspense fallback={null}>
-            <Projects />
             <About />
+            <Projects />
             <Experience />
             <Contact leadType={leadType} onLeadType={setLeadType} />
           </Suspense>

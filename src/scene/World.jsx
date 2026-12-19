@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
-import { Bloom, EffectComposer, ToneMapping, Vignette } from "@react-three/postprocessing";
+import { Bloom, BrightnessContrast, EffectComposer, ToneMapping, Vignette } from "@react-three/postprocessing";
 import * as THREE from "three";
 import Jason from "./Jason";
 import Hall from "./Hall";
@@ -11,22 +11,9 @@ import ProjectsStage from "./ProjectsStage";
 import AboutStage from "./AboutStage";
 import TimelineStage from "./TimelineStage";
 import SignalStage from "./SignalStage";
-import { AZ, BG, CHAPTERS, LAYOUT, TEAL, UNIT, clamp01, sceneState, smooth } from "./shared";
+import Core from "./Core";
+import { AZ, BG, CHAPTERS, STAND, STEP, TEAL, clamp01, hallCube, sceneState, smooth } from "./shared";
 
-// Camera stands per chapter, in the frame of that chapter (Jason at the origin, feet at y = 0).
-// The hero keeps its own framing below; the bearing around him (AZ) turns the whole stand.
-const DESKTOP = [null,
-  { cam: [0.2, 6.7, 18.4], look: [0.1, 5.0, 0] },
-  { cam: [-0.4, 6.2, 15.4], look: [-0.7, 5.35, 0] },
-  { cam: [2.0, 6.9, 19.6], look: [4.1, 5.0, 0] },
-  { cam: [1.6, 6.3, 16.2], look: [2.5, 4.9, 0] },
-];
-const MOBILE = [null,
-  { cam: [0, 7.2, 16.6], look: [0, 6.6, 0] },
-  { cam: [0.2, 6.4, 14.8], look: [0.2, 4.6, 0] },
-  { cam: [0, 7.0, 16.4], look: [0, 5.9, 0] },
-  { cam: [0.3, 6.6, 15.6], look: [0.3, 5.4, 0] },
-];
 const ACES = 6; // ToneMappingMode.ACES_FILMIC of postprocessing, which is not a direct dependency
 const UP = new THREE.Vector3(0, 1, 0);
 const V = () => new THREE.Vector3();
@@ -51,7 +38,7 @@ function Rig({ isMobile }) {
   const tilt = useTilt();
   const m = useRef({ spans: CHAPTERS.map(() => [0, 0]), n: 0, card: 352, at: 0 });
   const { scene } = useThree();
-  const tmp = useMemo(() => ({ cams: CHAPTERS.map(V), looks: CHAPTERS.map(V), cam: V(), look: V(), j: V() }), []);
+  const tmp = useMemo(() => ({ cams: CHAPTERS.map(V), looks: CHAPTERS.map(V), cam: V(), look: V() }), []);
   useFrame((state, dt) => {
     const M = m.current, vh = window.innerHeight, y = window.scrollY, aspect = window.innerWidth / vh;
     if (M.n++ % 45 === 0) {
@@ -68,81 +55,91 @@ function Rig({ isMobile }) {
     sceneState.t = M.snap ? THREE.MathUtils.damp(sceneState.t, target, 4, dt) : target; M.snap = true;
     sceneState.hold = THREE.MathUtils.damp(sceneState.hold, hold, 4, dt);
 
-    const { jason } = LAYOUT[isMobile ? "mobile" : "desktop"], P = isMobile ? MOBILE : DESKTOP, k = jason.scale / UNIT, { cams, looks, cam, look } = tmp;
-    tmp.j.fromArray(jason.position);
-    // ---- hero stand: scene to the right on desktop, lower half on mobile (text stays clear) ----
-    cam.set(0.2, 2.7, 11); look.set(0, 1.3, -0.5);
+    const P = STAND[isMobile ? "mobile" : "desktop"], { cams, looks, cam, look } = tmp;
+    // framed for 16:10 and for 390x844; narrower windows step back from the same point
+    const wide = Math.max(1, (isMobile ? 0.462 : 1.6) / aspect);
+    P.forEach((p, i) => { looks[i].fromArray(p.look); cams[i].fromArray(p.cam).sub(looks[i]).multiplyScalar(wide).add(looks[i]); });
+    // on a narrow desktop window the text card covers more of the frame: look further left, so he stays beside it
+    if (!isMobile) [0, 8, 0, 0, 4].forEach((k, i) => { cams[i].x -= (wide - 1) * k; looks[i].x -= (wide - 1) * k; });
     if (isMobile) {
-      look.y += 4.1; look.x += 1.3; cam.x += 1.3; cam.z += 3.2;
-      // framed for 390x844: zoom and slide so the group always fills what the text card leaves free
-      const free = Math.max(0.3, 1 - M.card / vh), zoom = Math.min(1.9, Math.max(0.583 / free, 0.462 / aspect, 0.8)), dy = (0.5 - free / 2 - 0.22 / zoom) * 15.2 * zoom;
-      cam.z += (zoom - 1) * 14.8; cam.y += dy; look.y += dy;
-    } else {
-      look.x -= 1.4;
-      // framed for 16:10; narrower windows step back and keep the group against the right edge
-      const zoom = Math.max(1, 1.6 / aspect), dx = zoom > 1 ? (0.383 / zoom - (aspect / 2 - 0.403 / zoom - 0.013)) * 8 * zoom : 0;
-      cam.z += (zoom - 1) * 11.5; cam.x += dx; look.x += dx;
+      // the hero fills whatever the text card leaves free
+      const free = Math.max(0.3, 1 - M.card / vh), D = Math.min(19, Math.max(9.6 / free, 6.6 / aspect) / 1.041), y0 = 5.2 + (1 - free) * 0.5206 * D;
+      looks[0].y = y0; cams[0].y = y0 + 0.7; cams[0].z = looks[0].z + D;
+      // short phones: let the scene sink a little, the heading needs the top
+      const s = Math.min(1.6, Math.max(0, aspect - 0.462) * 13); for (const i of [2, 3, 4]) { cams[i].y += s; looks[i].y += s; }
     }
-    cams[0].copy(cam).sub(tmp.j).divideScalar(k); looks[0].copy(look).sub(tmp.j).divideScalar(k);
-    const wide = isMobile ? Math.max(1, 0.462 / aspect) : Math.max(1, 1.6 / aspect);
-    for (let i = 1; i < P.length; i++) { looks[i].fromArray(P[i].look); cams[i].fromArray(P[i].cam).sub(looks[i]).multiplyScalar(wide).add(looks[i]); }
-
-    // short phones: let the scene sink a little, the heading needs the top
-    if (isMobile) { const s = Math.min(1.6, Math.max(0, aspect - 0.462) * 13); for (const i of [1, 3, 4]) { cams[i].y += s; looks[i].y += s; } }
     // an open case study takes one side of the screen; he steps to the other
     M.open = THREE.MathUtils.damp(M.open ?? 0, getStage().project >= 0 ? 1 : 0, 3.2, dt);
-    if (isMobile) { cams[1].y -= M.open * 3.4; looks[1].y -= M.open * 3.4; } else { cams[1].x += M.open * 5.4; looks[1].x += M.open * 5.4; }
+    if (isMobile) { cams[2].y -= M.open * 3.4; looks[2].y -= M.open * 3.4; } else { cams[2].x += M.open * 3; looks[2].x += M.open * 3; }
     const i = Math.min(CHAPTERS.length - 2, Math.floor(sceneState.t)), f = smooth(clamp01(sceneState.t - i)), away = Math.sin(f * Math.PI);
     cam.copy(cams[i]).lerp(cams[i + 1], f); look.copy(looks[i]).lerp(looks[i + 1], f);
-    // between chapters the camera swings wide around him, low over the floor, and the near columns sweep past the lens
-    cam.multiplyScalar(1 + away * (isMobile ? 0.1 : 0.2)); cam.y += away * (i % 2 ? 1.1 : -1.4); look.y += away * 0.5;
-    // inside a chapter it never stops: a slow orbit, a push in, and along the years a real travelling shot
-    const h = (sceneState.hold - 0.5) * (1 - away), here = Math.round(sceneState.t), slide = here === 3 ? h * (isMobile ? 0.5 : 1.1) : 0, drift = here === 1 ? h * 0.22 : here === 2 ? h * 0.1 : here === 3 ? h * -0.16 : 0;
-    cam.x += slide * 2.6; look.x += slide; if (here === 2) cam.z -= h * 1.1;
-    sceneState.az = AZ[i] + (AZ[i + 1] - AZ[i]) * f;
+    // between chapters the camera tracks along the ring with him, a little wider and lower, and the near columns sweep past the lens
+    cam.z += away * 2.2; cam.y -= away * 1.5; look.y += away * 0.3;
+    // inside a chapter it never stops: a slow arc or a push in, always a function of the scroll alone, so scrolling back plays it backwards
+    const h = (sceneState.hold - 0.5) * (1 - away), here = Math.round(sceneState.t);
+    cam.x += h * [0, 1.2, 2.6, 1.6, 0][here]; cam.z -= h * [0, 1.3, 0.6, 1.0, 0][here];
+    sceneState.az = AZ[i] + STEP * f;
     const time = state.clock.elapsedTime, lean = !isMobile ? state.pointer : tilt.current ?? { x: Math.sin(time * 0.32) * 0.7, y: Math.sin(time * 0.23) * 0.5 };
     sceneState.px = THREE.MathUtils.damp(sceneState.px, lean.x, 2.2, dt); sceneState.py = THREE.MathUtils.damp(sceneState.py, lean.y, 2.2, dt);
     cam.x += sceneState.px * 0.9; cam.y += sceneState.py * 0.4;
-    cam.applyAxisAngle(UP, sceneState.az + drift).multiplyScalar(k).add(tmp.j); look.applyAxisAngle(UP, sceneState.az).multiplyScalar(k).add(tmp.j);
+    cam.applyAxisAngle(UP, sceneState.az); look.applyAxisAngle(UP, sceneState.az);
     state.camera.position.copy(cam); state.camera.lookAt(look);
     scene.environmentRotation.set(0, sceneState.az, 0); // the soft studio light on him travels with the camera
   }, -2);
   return null;
 }
 
-// Warm key so cream reads as cream, cool rims to lift him off the hall. Turns with the camera.
-function Lights({ jason }) {
+// Warm key so cream reads as cream, cool rims to lift him off the hall: the lamps that follow him on his way.
+function Lights() {
   const g = useRef();
   const [target] = useState(() => new THREE.Object3D());
-  const top = 1.45 * jason.scale;
-  useFrame(() => { g.current.rotation.y = sceneState.az; });
+  const top = 6.2;
+  useFrame(() => { g.current.position.copy(sceneState.jason); g.current.rotation.y = sceneState.az; });
   return (
-    <group ref={g} position={jason.position}>
+    <group ref={g}>
       <primitive object={target} position={[0, top, 0]} />
       <spotLight target={target} position={[-3.5, top + 4.5, 7]} angle={0.6} penumbra={1} color="#fff0dc" intensity={190} decay={2} />
       <pointLight position={[3.2, top + 2.2, -3]} color={TEAL} intensity={50} decay={2} distance={13} />
-      <pointLight position={[-3, top + 1.5, -3]} color="#8b7cff" intensity={30} decay={2} distance={12} />
-      <pointLight position={[0.5, 0.8, 2.6]} color={TEAL} intensity={9} decay={2} distance={7} />
+      <pointLight position={[-3, top + 1.5, -3]} color="#8b7cff" intensity={22} decay={2} distance={12} />
+      <pointLight position={[0.5, 0.8, 2.6]} color={TEAL} intensity={6} decay={2} distance={7} />
     </group>
   );
 }
 
+// Films the empty hall once from where the core stands. Chrome, crystal, columns and splinters reflect that picture.
+function Probe({ actors }) {
+  const n = useRef(0);
+  const { cube, film } = useMemo(() => {
+    const cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    const film = new THREE.CubeCamera(0.5, 150, cube); film.position.set(0, 6, 0);
+    return { cube, film };
+  }, []);
+  useEffect(() => () => { hallCube.value = null; cube.dispose(); }, [cube]);
+  useFrame(({ gl, scene }) => {
+    if (n.current++ !== 2) return;
+    const floor = scene.getObjectByName("floor"), off = [actors.current, floor];
+    off.forEach((o) => (o.visible = false)); film.update(gl, scene); off.forEach((o) => (o.visible = true));
+    hallCube.value = cube.texture;
+    scene.traverse((o) => { if (o.material?.userData?.hall) { o.material.envMap = cube.texture; o.material.needsUpdate = true; } });
+  });
+  return null;
+}
+
+// Nothing here is ever hidden, moved aside or scaled by the scroll: look back and the last chapter is still standing there.
 function Chapters({ isMobile, mirror }) {
-  const refs = useRef([]), hall = useRef(), { jason } = LAYOUT[isMobile ? "mobile" : "desktop"], k = jason.scale / UNIT;
-  useFrame(() => {
-    refs.current.forEach((g, i) => g && (g.visible = Math.abs(sceneState.t - i) < (i ? 0.6 : 0.75)));
-    hall.current.rotation.y = sceneState.px * 0.022; // the far layers slip a little further than the camera alone would show
-  }, -1);
-  const place = (i) => (el) => (refs.current[i] = el);
+  const actors = useRef();
   return (
     <>
-      <group ref={hall} position={jason.position} scale={k}><Hall isMobile={isMobile} mirror={mirror} /></group>
-      <Lights jason={jason} />
-      <Jason {...jason} isMobile={isMobile} />
-      <group ref={place(0)}><HeroStage isMobile={isMobile} /></group>
-      {[ProjectsStage, AboutStage, TimelineStage, SignalStage].map((Stage, n) => (
-        <group key={n} ref={place(n + 1)} position={jason.position} scale={k} rotation={[0, AZ[n + 1], 0]}><Stage isMobile={isMobile} /></group>
-      ))}
+      <Hall isMobile={isMobile} mirror={mirror} />
+      <group ref={actors}>
+        <Lights />
+        <Core />
+        <Jason isMobile={isMobile} />
+        {[HeroStage, AboutStage, ProjectsStage, TimelineStage, SignalStage].map((Stage, n) => (
+          <group key={n} rotation={[0, AZ[n], 0]}><Stage isMobile={isMobile} /></group>
+        ))}
+      </group>
+      <Probe actors={actors} />
     </>
   );
 }
@@ -173,14 +170,14 @@ export default function World({ isMobile, onReady }) {
     <Canvas
       dpr={[1, tier >= 2 ? 1.5 : 1]}
       frameloop={visible ? "always" : "never"}
-      camera={{ fov: isMobile ? 55 : 38, near: 0.1, far: 160, position: [0.2, 2.7, 11] }}
+      camera={{ fov: isMobile ? 55 : 38, near: 0.3, far: 180, position: [0, 6.2, 29] }}
       gl={{ antialias: false, preserveDrawingBuffer: true, /* the page's glass reads this canvas */ powerPreference: "high-performance" }}
       eventSource={document.documentElement}
       eventPrefix="client"
       onCreated={onReady}
     >
       <PerformanceMonitor onDecline={() => setTier((t) => Math.max(0, t - 1))} />
-      <fogExp2 attach="fog" args={[BG, 0.016]} />
+      <fogExp2 attach="fog" args={[BG, 0.012]} />
       <color attach="background" args={[BG]} />
       <ambientLight intensity={0.18} />
       <Environment resolution={256} frames={1}>
@@ -199,6 +196,7 @@ export default function World({ isMobile, onReady }) {
         <Bloom intensity={0.75} luminanceThreshold={1} luminanceSmoothing={0.15} mipmapBlur />
         <Vignette darkness={0.55} offset={0.3} />
         <ToneMapping mode={ACES} />
+        <BrightnessContrast contrast={0.12} />
       </EffectComposer>
     </Canvas>
   );

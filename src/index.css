@@ -90,8 +90,10 @@ body {
 .pick .lg-content { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.55rem 0.95rem; }
 .pick:active { scale: 0.97; }
 .pick:focus-visible { outline: 2px solid var(--color-aqua); outline-offset: 3px; }
-.pick[data-on="true"] .lg-body { box-shadow: inset 0 0 0 1.5px var(--color-amber), 0 0 24px -8px var(--color-amber); }
-.exp-detail { grid-row: 2; align-self: end; max-height: 100%; overflow: auto; scrollbar-width: none; }
+.pick[data-on="true"] .lg-body { box-shadow: inset 0 0 0 1.5px var(--color-aqua), 0 0 24px -8px var(--color-aqua); }
+.exp { touch-action: pan-y; user-select: none; }
+.exp-card { position: fixed; left: 0; top: 0; z-index: 1; width: 340px; height: 340px; padding: 1.1rem 1.15rem; overflow: hidden; border-radius: 1rem; font-size: 0.84rem; visibility: hidden; transform-origin: 0 0; pointer-events: none; background: linear-gradient(150deg, rgba(4, 18, 23, 0.82), rgba(3, 12, 16, 0.88)); box-shadow: 0 0 10px 5px rgba(3, 15, 19, 0.7); }
+.exp-card button { pointer-events: auto; }
 .chapter-last { min-height: 100svh; padding: 5.25rem 1.25rem 3rem; }
 /* phones: the scene keeps the top of the screen, the words follow under it */
 .chapter-low { height: auto; min-height: 100svh; position: relative; display: block; padding-top: 58svh; padding-bottom: 2.5rem; }
@@ -102,7 +104,7 @@ body {
   .chapter-pin { min-height: 38rem; grid-template: auto 1fr / minmax(0, 1fr); padding: 7.5rem 3rem 2.5rem; align-content: start; }
   .chapter-picks { grid-row: 2; flex-direction: column; align-self: start; margin-top: 0.75rem; }
   .chapter-low { position: sticky; height: 100svh; display: grid; align-items: center; grid-template: 1fr / minmax(0, 1fr); padding-top: 5rem; }
-  .exp-detail { position: absolute; right: 3rem; bottom: 2.25rem; width: min(52rem, 60vw); }
+  .exp-card { width: 604px; height: 370px; padding: 1.75rem 1.9rem; font-size: 1rem; }
   .chapter-last { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding: 5.5rem 3rem 2rem; margin-top: 60svh; }
   .chapter-last .contact-form { margin-top: 0; width: min(27rem, 34vw); flex: none; }
   .contact-more { display: block; }
@@ -146,6 +148,7 @@ body {
 
 @layer site {
 /* ───────── Liquid glass: the lens is drawn by lib/liquid-glass; here are its lit rim and the plain CSS look it replaces ───────── */
+:focus-visible { outline-color: var(--color-aqua); }
 .lg { isolation: isolate; border-radius: var(--r, 24px); }
 .lg-body {
   position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
@@ -197,13 +200,14 @@ body {
 :is(a, button, .lg):hover .ic svg :is(path, line, circle, ellipse, rect, polyline, polygon) { stroke-dasharray: 1; animation: ic-draw 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes ic-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
-/* role line: liquid cross-fade in a fixed box, so the layout never jumps */
-.role-stack { display: inline-grid; }
-.role-stack > span { grid-area: 1 / 1; transition: opacity 0.7s ease, filter 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
-.role-stack > span[data-on="false"] { opacity: 0; filter: blur(10px); transform: translateY(0.35em) scale(0.98); }
+/* role line: the words roll through a window one line high. Both travel together, so they never overlap and the box never changes size */
+.role-stack { display: inline-grid; vertical-align: bottom; overflow: clip; line-height: 1.5; }
+.role-stack > span { grid-area: 1 / 1; white-space: nowrap; transform: translateY(110%); opacity: 0; transition: none; }
+.role-stack > span[data-on="true"] { transform: none; opacity: 1; transition: transform 0.75s cubic-bezier(0.65, 0, 0.2, 1), opacity 0.4s 0.15s; }
+.role-stack > span[data-on="past"] { transform: translateY(-110%); opacity: 0; transition: transform 0.75s cubic-bezier(0.65, 0, 0.2, 1), opacity 0.4s; }
 
 }
 
 .skip-link {
-  @apply absolute left-4 -top-20 z-[60] rounded-md bg-amber px-4 py-2 font-medium text-black focus:top-4;
+  @apply absolute left-4 -top-20 z-[60] rounded-md bg-aqua px-4 py-2 font-medium text-black focus:top-4;
 }

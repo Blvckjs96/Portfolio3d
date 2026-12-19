@@ -1,25 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { LiveFiber, Slab, Stream } from "./Glass";
+import { LiveFiber, Slab } from "./Glass";
 import { NODES, drawIcon } from "../lib/icons";
 import { featuredProjects } from "../constants";
 import { caseRect, setStage, useStage } from "../lib/stage";
-import { AMBER_GLOW, DISPLAY, MONO, TEAL_GLOW, faceUniforms, onGlass, sceneState, shade, smooth, useCanvasTexture, weight, wrapText } from "./shared";
+import { CORE, DISPLAY, MONO, TEAL_GLOW, faceUniforms, feed, power, traffic, onGlass, sceneState, shade, smooth, useCanvasTexture, weight, wrapText } from "./shared";
 
 const W = 4.1, H = 2.9;
 // an arc around him: one screen at each side, the middle one closest
-const DESKTOP = [{ p: [-4.3, 6.0, -0.7], r: 0.3, s: 0.95 }, { p: [3.9, 6.8, 0], r: -0.08, s: 1.04 }, { p: [8.1, 5.9, -0.6], r: -0.42, s: 0.88 }];
-const MOBILE = [{ p: [-1.95, 10.2, -1.2], r: 0.2, s: 0.82 }, { p: [1.95, 9.5, -0.9], r: -0.2, s: 0.82 }, { p: [1.75, 2.1, 1.6], r: -0.16, s: 0.82 }];
+const DESKTOP = [{ p: [-7.0, 6.6, 10.6], r: 0.24, s: 0.95 }, { p: [1.0, 8.1, 9.2], r: -0.04, s: 1.04 }, { p: [5.4, 6.2, 10.4], r: -0.34, s: 0.9 }];
+const MOBILE = [{ p: [-5.15, 10.2, 10.8], r: 0.2, s: 0.82 }, { p: [-1.25, 9.5, 11.1], r: -0.2, s: 0.82 }, { p: [-1.45, 2.1, 13.6], r: -0.16, s: 0.82 }];
 const ART = ["workflow", "face", "utensils"];
 
-function Screen({ i, at, small, live }) {
+function Screen({ i, at, small, live, flow }) {
   const g = useRef(), [hover, setHover] = useState(false), open = useStage("project") === i;
   const item = featuredProjects[i];
   const paint = useMemo(() => (c, w, h) => {
     const x = 70;
     // project mark, drawn as light inside the glass
-    shade(c, w, h);
+    shade(c, w, h, 0.74);
     c.globalAlpha = 0.5; c.strokeStyle = "#33c2cc"; c.lineWidth = 2;
     [150, 205, 262].forEach((r, k) => { c.setLineDash([3 + k * 5, 13]); c.beginPath(); c.arc(w - 235, 250, r, 0, 7); c.stroke(); });
     c.setLineDash([]); c.globalAlpha = 1;
@@ -38,13 +38,13 @@ function Screen({ i, at, small, live }) {
   const art = useRef();
   useEffect(() => () => { sceneState.focus = null; }, []);
   useFrame(({ clock, camera, size }, dt) => {
-    const o = g.current, t = clock.elapsedTime + i * 2.1, D = THREE.MathUtils.damp, w = weight(1);
+    const o = g.current, t = clock.elapsedTime + i * 2.1, D = THREE.MathUtils.damp, w = power(2);
     m.k = D(m.k, open ? 1 : 0, open ? 3.6 : 4.6, dt);
-    const k = smooth(m.k), rise = 1 - w;
-    m.home.set(at.p[0] * (1 + rise * 0.8), at.p[1] + Math.sin(t * 0.6) * 0.07 + rise * 3, at.p[2] + (hover && !open ? 0.45 : 0) - rise * 4);
+    const k = smooth(m.k);
+    m.home.set(at.p[0], at.p[1] + Math.sin(t * 0.6) * 0.07, at.p[2] + (hover && !open ? 0.45 : 0));
     m.q0.setFromEuler(m.e.set(-sceneState.py * 0.05, at.r + sceneState.px * 0.08, 0));
     o.position.lerp(m.home, 1 - Math.exp(-9 * dt));
-    if (k < 0.001) { o.quaternion.copy(m.q0); o.scale.setScalar(at.s * (0.5 + 0.5 * w)); o.position.copy(m.home); } else {
+    if (k < 0.001) { o.quaternion.copy(m.q0); o.scale.setScalar(at.s); o.position.copy(m.home); } else {
       // fly to the place the page keeps free for the case study, and fit it exactly
       const r = caseRect.current ?? { x: size.width * 0.5, y: size.height * 0.5, w: size.width * 0.6, h: size.height * 0.7 }, dist = 8, unit = (2 * dist * Math.tan((camera.fov * Math.PI) / 360)) / size.height;
       m.inv.copy(o.parent.matrixWorld).invert();
@@ -58,19 +58,18 @@ function Screen({ i, at, small, live }) {
     if (k <= 0.001) uniforms.size.value.set(W, H);
     uniforms.hover.value = D(uniforms.hover.value, hover || open ? 1 : 0, 6, dt);
     uniforms.sweep.value = o.rotation.y * 1.6 + Math.sin(t * 0.35) * 0.4;
-    uniforms.flash.value = D(uniforms.flash.value, open ? 0.35 + 0.9 * Math.sin(Math.min(1, m.k * 1.05) * Math.PI) : 0, 7, dt);
-    art.current.material.opacity = Math.max(0, 1 - k * 2.4) * w;
-    uniforms.show.value = w;
+    art.current.material.opacity = Math.max(0, 1 - k * 2.4) * weight(2);
+    uniforms.show.value = w * (1 + (flow.target === i ? flow.lit : 0) * 0.8);
     o.getWorldPosition(live);
     if (open) sceneState.point = live;
     else if (hover) sceneState.focus = live;
   });
   return (
     <group ref={g} position={at.p}
-      onPointerOver={(e) => { if (weight(1) < 0.7 || !onGlass(e)) return; e.stopPropagation(); setHover(true); document.body.style.cursor = "pointer"; }}
+      onPointerOver={(e) => { if (weight(2) < 0.7 || !onGlass(e)) return; e.stopPropagation(); setHover(true); document.body.style.cursor = "pointer"; }}
       onPointerOut={() => { setHover(false); sceneState.focus = null; document.body.style.cursor = ""; }}
-      onClick={(e) => { if (weight(1) < 0.7 || !onGlass(e)) return; e.stopPropagation(); setStage({ project: i }); }}>
-      <Slab w={W} h={H} uniforms={uniforms}>
+      onClick={(e) => { if (weight(2) < 0.7 || !onGlass(e)) return; e.stopPropagation(); setStage({ project: i }); }}>
+      <Slab chapter={2} w={W} h={H} uniforms={uniforms}>
         <mesh ref={art} renderOrder={3} position={[0, 0, 0.1]} raycast={() => null}>
           <planeGeometry args={[W, H]} />
           <meshBasicMaterial map={tex} transparent toneMapped={false} depthWrite={false} />
@@ -80,26 +79,20 @@ function Screen({ i, at, small, live }) {
   );
 }
 
-// Projects: three clear screens in an arc, fed by light from his hands.
+// Projects: three clear screens in an arc in front of the core, wired to it and to each other. He only gestures.
 export default function ProjectsStage({ isMobile }) {
   const at = isMobile ? MOBILE : DESKTOP, open = useStage("project");
-  const live = useMemo(() => featuredProjects.map(() => new THREE.Vector3()), []);
-  const { handL, handR } = sceneState;
-  const sweep = useMemo(() => isMobile ? [[-5, 1, -3], [-2, 0.4, 1.6], [2, 0.8, 1.2], [4, 5, -2], [5, 11, -5]] : [[-9, 1.5, -3], [-4, 0.7, 1.5], [1, 0.8, 2.4], [6, 2.2, 1], [9.6, 5, -2.5], [10, 10, -6]], [isMobile]);
-  const beam = useMemo(() => ({ k: 0 }), []);
+  const live = useMemo(() => featuredProjects.map(() => new THREE.Vector3()), []), flow = useMemo(() => ({ target: 0, lit: 0, head: () => -9, from: 0 }), []);
+  // a choice starts a round of its own: the other two report, the core works, the signal leaves for the chosen screen
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime; if (flow.open !== open) { flow.open = open; flow.from = t - (open >= 0 ? 1.6 : 0); }
+    Object.assign(flow, traffic(t - flow.from, 3, open)); if (Math.round(sceneState.t) === 2) sceneState.energy = flow.energy;
+  }, -1);
   return (
     <group>
-      {featuredProjects.map((p, i) => <Screen key={p.id} i={i} at={at[i]} small={isMobile} live={live[i]} />)}
-      {live.map((v, i) => (
-        <LiveFiber key={i} from={i === 0 ? handR : handL} to={v} lift={0.3} back={0.2} phase={i * 0.3}
-          drive={(u) => { u.boost.value = 0; u.tint.value.copy(TEAL_GLOW).multiplyScalar(open === i ? 0 : 0.7 * weight(1)); }} />
-      ))}
-      {/* the decision: light runs from the hand to the chosen screen */}
-      {open >= 0 && (
-        <LiveFiber key={`b${open}`} from={sceneState.tip} to={live[open]} lift={0.5} back={0} width={0.3} color={AMBER_GLOW}
-          drive={(u, _, dt) => { beam.k = u.reach.value === 1 && !beam.on ? 0 : beam.k; beam.on = open; u.reach.value = beam.k = Math.min(1, beam.k + dt * 1.9); }} />
-      )}
-      <Stream points={sweep} strands={6} spread={0.7} radius={0.016} gain={0.9} />
+      {featuredProjects.map((p, i) => <Screen key={p.id} i={i} at={at[i]} small={isMobile} live={live[i]} flow={flow} />)}
+      {live.map((v, i) => <LiveFiber key={i} from={v} to={CORE} lift={[0.6, 0.2, 0.6][i]} back={0} width={0.24} drive={(u) => feed(u, flow, i, 2)} />)}
+      {[[0, 1], [1, 2]].map(([a, b]) => <LiveFiber key={`${a}${b}`} from={live[a]} to={live[b]} lift={0.9} back={0.6} drive={(u) => { u.tint.value.copy(TEAL_GLOW).multiplyScalar(open >= 0 ? 0 : 0.6 * weight(2)); }} />)}
     </group>
   );
 }

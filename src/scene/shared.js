@@ -11,23 +11,57 @@ export const glow = (hex, k = 2.6) => new THREE.Color(hex).multiplyScalar(k);
 export const TEAL_GLOW = glow(TEAL);
 export const AMBER_GLOW = glow("#ff9a24", 3.4);
 
-// One place, one Jason. Each chapter is another bearing (az) of the same hall around him; stages are
-// laid out facing the camera in his own frame: feet at y = 0, 7.9 units tall, x to the right of the screen.
-export const LAYOUT = {
-  desktop: { jason: { position: [1.95, -3.75, -0.4], scale: 4.25 } },
-  mobile: { jason: { position: [1.5, -3.3, -0.4], scale: 5.2 } },
+// One rotunda, one set of coordinates: the core stands at the origin, the floor is y = 0, he is 7.9 units tall.
+// Every chapter is a fifth of the ring around the core. Its things stay where they are for good; only he and the camera travel.
+// Inside a chapter x runs to the right of the screen and z toward the lens.
+export const UNIT = 4.25; // units in one of his metres
+export const CHAPTERS = ["home", "about", "projects", "experience", "contact"];
+export const STEP = (Math.PI * 2) / CHAPTERS.length;
+export const AZ = CHAPTERS.map((_, i) => i * STEP);
+export const STAND = {
+  desktop: [
+    { jason: [-4.7, 12], cam: [0, 6.2, 29], look: [-6.2, 5.0, 12] },
+    { jason: [-2.8, 12], cam: [0, 6.2, 28.5], look: [-3.0, 5.4, 12] },
+    { jason: [-3.2, 12], cam: [0, 6.9, 29.5], look: [-2.1, 5.2, 12] },
+    { jason: [-5.8, 12], cam: [0, 6.4, 28.5], look: [-2.6, 5.0, 12] },
+    { jason: [-3.7, 12], cam: [0, 6.3, 28.5], look: [-1.1, 4.8, 12] },
+  ],
+  mobile: [
+    { jason: [-4.7, 12], cam: [-3.2, 6.4, 26], look: [-3.2, 5.2, 12] },
+    { jason: [-2.8, 12], cam: [-1.4, 6.4, 27.4], look: [-1.4, 4.6, 12] },
+    { jason: [-3.2, 12], cam: [-3.2, 7.2, 28.6], look: [-3.2, 6.6, 12] },
+    { jason: [-5.0, 12], cam: [-4.6, 6.8, 27.6], look: [-4.6, 5.2, 12] },
+    { jason: [-3.7, 12], cam: [-2.7, 6.6, 27.6], look: [-2.7, 5.4, 12] },
+  ],
 };
-export const UNIT = 4.25; // character scale the stage coordinates are written for
-export const CHAPTERS = ["home", "projects", "about", "experience", "contact"];
-export const AZ = [0, 0.62, 1.22, 1.86, 2.48];
+export const CORE = new THREE.Vector3(0, 4.7, 0);
 
 // Shared mutable state, written by the camera rig and the gestures, read inside useFrame loops.
 export const sceneState = {
   t: 0, hold: 0, az: 0, approve: -1, focus: null, point: null, flash: 0,
   px: 0, py: 0, // where the visitor leans: mouse on desktop, tilt or a slow drift on phones; always damped
-  handR: new THREE.Vector3(), handL: new THREE.Vector3(), tip: new THREE.Vector3(), // world: both palms, the tip of the pointing finger
+  energy: 0, // how hard the core is working
+  jason: new THREE.Vector3(-4.7, 0, 12), handR: new THREE.Vector3(), handL: new THREE.Vector3(), // world
 };
 export const weight = (i) => smooth(clamp01(1 - Math.abs(sceneState.t - i) * 1.7));
+// screens idle when nobody stands in front of them: they dim, they never move or shrink
+export const power = (i) => 0.22 + 0.78 * weight(i);
+// what the hall looks like from the core, filmed once (Probe in World); every polished thing reflects it
+export const hallCube = { value: null };
+
+// Data runs from the boxes into the core, the core works, a signal leaves for one box. Seconds into the round for n boxes:
+const ROUND = 5.4;
+export function traffic(time, n, only = -1) {
+  const round = Math.floor(time / ROUND), s = time - round * ROUND, target = only >= 0 ? only : (round * 3 + 1) % n;
+  return { target, energy: smooth(clamp01((s - 0.9) / 0.9)) * (1 - smooth(clamp01((s - 2.5) / 1.2))), lit: smooth(clamp01((s - 3.4) / 0.3)) * (1 - smooth(clamp01((s - 4) / 1.2))),
+    head: (i) => (i === target ? 1 - (s - 2.4) / 1.1 : (s - i * 0.16) / 1.4) }; // 0 at the box, 1 at the core
+}
+
+// one box's line to the core, driven by the traffic above
+export function feed(u, flow, i, chapter) {
+  u.head.value = flow.head(i); u.way.value = flow.target === i ? -1 : 1; u.boost.value = flow.energy * 0.6;
+  u.tint.value.copy(TEAL_GLOW).multiplyScalar(0.94 * weight(chapter));
+}
 
 export const smooth = (x) => x * x * (3 - 2 * x);
 export const clamp01 = (x) => Math.min(1, Math.max(0, x));
@@ -92,3 +126,16 @@ export const faceUniforms = (w, h) => ({ hover: { value: 0 }, sweep: { value: 0 
 
 // the page sits above the canvas: a press on a link or button must not also reach the glass behind it
 export const onGlass = (e) => !e.nativeEvent.target.closest?.("a,button,input,textarea,label,dialog");
+
+// fine wear: a few long scratches and finger-soft smudges, used as roughness on everything made of steel
+let wearTex;
+export function wear() {
+  if (wearTex) return wearTex;
+  const c = document.createElement("canvas"); c.width = c.height = 512;
+  const g = c.getContext("2d"); let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = "rgb(0,92,0)"; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 70; i++) { const x = r() * 512, y = r() * 512, R = 20 + r() * 80, d = g.createRadialGradient(x, y, 0, x, y, R); d.addColorStop(0, `rgba(0,${r() > 0.5 ? 170 : 40},0,.28)`); d.addColorStop(1, "rgba(0,90,0,0)"); g.fillStyle = d; g.fillRect(0, 0, 512, 512); }
+  for (let i = 0; i < 260; i++) { g.strokeStyle = `rgba(0,${150 + r() * 105},0,${0.1 + r() * 0.4})`; g.lineWidth = 0.4 + r() * 0.7; const x = r() * 512, y = r() * 512, a = (r() - 0.5) * 0.5, l = 10 + r() * 90; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+  wearTex = new THREE.CanvasTexture(c); wearTex.wrapS = wearTex.wrapT = THREE.RepeatWrapping; wearTex.anisotropy = 4;
+  return wearTex;
+}

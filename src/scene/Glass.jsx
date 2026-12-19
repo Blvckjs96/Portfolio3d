@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
-import { TEAL, glow, studio } from "./shared";
+import { TEAL, glow, sceneState, studio } from "./shared";
 
 // Rim, bevel and sheen of a slab, drawn from its own rounded-rectangle distance. It only adds light.
 // flash turns the rim amber: the moment a person decides.
@@ -23,44 +23,47 @@ const FACE = {
       gl_FragColor = vec4(c * show, 1.); }`,
 };
 
-// A slab of clear liquid glass; children sit on its front face.
-export function Slab({ w, h, depth = 0.14, uniforms, children }) {
+// A slab of clear liquid glass; children sit on its front face. It bends what is behind it only while its chapter is near:
+// seen from across the hall that is invisible, and a bent copy of whoever stands in front of it is not.
+export function Slab({ w, h, depth = 0.14, uniforms, chapter, children }) {
+  const body = useRef();
+  useFrame(() => { body.current.visible = Math.abs(sceneState.t - chapter) < 0.6; });
   return (
     <>
-      <RoundedBox args={[w - 0.08, h - 0.08, depth]} radius={Math.min(0.065, depth * 0.46)} smoothness={5} layers={1}>
-        <meshPhysicalMaterial color="#ffffff" transmission={1} thickness={0.9} roughness={0.04} ior={1.42} dispersion={4} envMap={studio()} envMapIntensity={0.22} specularIntensity={0.12} />
+      <RoundedBox ref={body} args={[w - 0.08, h - 0.08, depth]} radius={Math.min(0.065, depth * 0.46)} smoothness={5} layers={1}>
+        <meshPhysicalMaterial color="#ffffff" transmission={1} thickness={0.9} roughness={0.04} ior={1.42} dispersion={4} envMap={studio()} envMapIntensity={0.22} specularIntensity={0.12} fog={false} />
       </RoundedBox>
       <mesh position={[0, 0, depth / 2 + 0.006]} raycast={() => null}>
         <planeGeometry args={[w + 0.02, h + 0.02]} />
-        <shaderMaterial args={[{ ...FACE, uniforms }]} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+        <shaderMaterial args={[{ ...FACE, uniforms }]} side={THREE.DoubleSide} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
       </mesh>
       {children}
     </>
   );
 }
 
-// ---- light fibres: both ends are live points, so they swing with the hands and the panels ----------
+// ---- light fibres between boxes and the core: both ends are live points. A pulse is one piece of data on its way ----------
 const FIBER = {
   vertexShader: `uniform vec3 a, b, c; uniform float width; varying vec2 u;
     void main(){ u = uv; float t = uv.x, k = 1. - t;
       vec3 p = k * k * a + 2. * k * t * b + t * t * c, d = 2. * k * (b - a) + 2. * t * (c - b);
       vec4 m = viewMatrix * vec4(p, 1.); vec3 side = normalize(cross((viewMatrix * vec4(d, 0.)).xyz, m.xyz));
       gl_Position = projectionMatrix * vec4(m.xyz + side * (uv.y - .5) * width, 1.); }`,
-  fragmentShader: `uniform float time, boost, reach; uniform vec3 tint; varying vec2 u;
-    void main(){ if (u.x > reach) discard; float y = abs(u.y - .5) * 2., s = fract(u.x * 1.5 - time);
-      float line = exp(-y * y * 260.) * .75 + exp(-y * 7.) * .12, spark = exp(-pow((s - .5) * 16., 2.)) * exp(-y * y * 45.) * 1.7;
-      float ends = smoothstep(0., .04, u.x) * smoothstep(1., .96, u.x), head = reach < .999 ? exp(-(reach - u.x) * 26.) * exp(-y * y * 30.) * 3. : 0.;
-      gl_FragColor = vec4(tint * (line + spark + head) * ends * (1. + boost), 1.); }`,
+  fragmentShader: `uniform float boost, reach, head, way; uniform vec3 tint; varying vec2 u;
+    void main(){ if (u.x > reach) discard; float q = (u.y - .5) * 2., wide = sin(u.x * 3.1416) * .55 + .06, y = abs(q), s = (u.x - head) * way, on = step(-.2, head) * step(head, 1.2);
+      float line = exp(-y * 4.) * .10; for (int i = 0; i < 4; i++) { float k = float(i), v = q - sin(u.x * (5. + k * 1.7) + k * 2.1) * wide; line += exp(-v * v * (i == 0 ? 500. : 1400.)) * (i == 0 ? 1.1 : .5); }
+      float run = s > 0. ? exp(-s * s * 5000.) : exp(s * 9.), spark = on * run * (line * 3.2 + exp(-y * 5.) * .5);
+      float ends = smoothstep(0., .04, u.x) * smoothstep(1., .96, u.x);
+      gl_FragColor = vec4(tint * (line * (1. + boost) + spark) * ends, 1.); }`,
 };
-// from / to are world-space vectors that other objects keep moving. drive(uniforms, clock) may change reach, boost and tint.
-export function LiveFiber({ from, to, lift = 0.35, back = 0.5, phase = 0, width = 0.16, color, drive }) {
-  const uniforms = useMemo(() => ({ a: { value: new THREE.Vector3() }, b: { value: new THREE.Vector3() }, c: { value: new THREE.Vector3() }, width: { value: width }, time: { value: 0 }, boost: { value: 0 }, reach: { value: 1 }, tint: { value: color ? color.clone() : glow(TEAL, 1.9) } }), [width, color]);
+// from / to are world-space vectors that other objects keep moving. drive(uniforms, clock) may change head (where the pulse is), way (1 toward the end, -1 back), boost and tint.
+export function LiveFiber({ from, to, lift = 0.35, back = 0.5, width = 0.16, color, drive }) {
+  const uniforms = useMemo(() => ({ a: { value: new THREE.Vector3() }, b: { value: new THREE.Vector3() }, c: { value: new THREE.Vector3() }, width: { value: width }, head: { value: -9 }, way: { value: 1 }, boost: { value: 0 }, reach: { value: 1 }, tint: { value: color ? color.clone() : glow(TEAL, 1.9) } }), [width, color]);
   const mesh = useRef();
   useFrame(({ clock }, dt) => {
     const u = mesh.current.material.uniforms;
     u.a.value.copy(from); u.c.value.copy(to);
     u.b.value.copy(from).lerp(to, 0.5); u.b.value.y += lift; u.b.value.z -= back;
-    u.time.value = clock.elapsedTime * 0.22 + phase;
     drive?.(u, clock, dt);
   });
   return (

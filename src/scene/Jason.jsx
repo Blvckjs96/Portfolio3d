@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { AMBER_GLOW, TEAL_GLOW, clamp01, sceneState } from "./shared";
 
-useGLTF.setDecoderPath("/draco/");
+const ktx2 = new KTX2Loader().setTranscoderPath("/basis/");
 
 const V = THREE.Vector3, Q = THREE.Quaternion;
 const NAMES = ["hips", "spine", "chest", "neck", "head", "eyeL", "eyeR", "clavL", "clavR", "upperArmL", "upperArmR", "forearmL", "forearmR", "handL", "handR", "fingersL", "fingersR"];
@@ -14,29 +15,27 @@ const AIM = { upperArmL: "forearmL", upperArmR: "forearmR", forearmL: "handL", f
 const AX = { x: new V(1, 0, 0), y: new V(0, 1, 0), z: new V(0, 0, 1) };
 const rot = (a, ang) => new Q().setFromAxisAngle(AX[a], ang);
 
-// clay look on top of the exported materials: soft sheen as cheap subsurface, glossy eyes and glasses
+// clay response per region; colour, folds and occlusion come from the baked textures in the GLB
 const LOOK = {
-  skin: { roughness: 0.5, sheen: 1, sheenColor: "#ff9a78", sheenRoughness: 0.45, clearcoat: 0.12, clearcoatRoughness: 0.6, emissive: "#40180c", emissiveIntensity: 0.18 },
+  skin: { roughness: 0.52, sheen: 1, sheenColor: "#ff9a78", sheenRoughness: 0.45, clearcoat: 0.12, clearcoatRoughness: 0.6, emissive: "#40180c", emissiveIntensity: 0.18 },
   hair: { roughness: 0.42, sheen: 0.7, sheenColor: "#ff8a5a", sheenRoughness: 0.4, clearcoat: 0.2 },
-  cream: { roughness: 0.82, sheen: 1, sheenColor: "#fff4e0", sheenRoughness: 0.6 },
-  navy: { roughness: 0.78, sheen: 0.8, sheenColor: "#6f8ccf", sheenRoughness: 0.6 },
-  trousers: { roughness: 0.82, sheen: 0.8, sheenColor: "#5d74a8", sheenRoughness: 0.6 },
+  shirt: { side: THREE.DoubleSide, roughness: 0.88, envMapIntensity: 0.75, sheen: 0.35, sheenColor: "#fff4e0", sheenRoughness: 0.6 },
+  trousers: { roughness: 0.85, envMapIntensity: 0.75, sheen: 0.25, sheenColor: "#5d74a8", sheenRoughness: 0.6 },
   shoes: { roughness: 0.4, clearcoat: 0.3 },
-  glasses: { roughness: 0.18, metalness: 0.35, clearcoat: 1 },
-  sclera: { roughness: 0.1, clearcoat: 1 },
-  iris: { roughness: 0.05, clearcoat: 1 },
-  mouth: { roughness: 0.5 },
-  brow: { roughness: 0.55 },
+  glasses: { color: "#0d0d10", roughness: 0.18, metalness: 0.35, clearcoat: 1 },
+  lens: { color: "#000000", roughness: 0, transparent: true, opacity: 0.07, depthWrite: false },
+  eye: { roughness: 0.25, clearcoat: 0.7, clearcoatRoughness: 0.03, envMapIntensity: 0.55, vertexColors: true },
 };
 
 function Jason({ position = [0, 0, 0], rotationY = 0, scale = 1 }) {
-  const { scene: src } = useGLTF("/models/jason.glb");
+  const gl = useThree((s) => s.gl);
+  const { scene: src } = useGLTF("/models/jason.glb", false, true, (loader) => loader.setKTX2Loader(ktx2.detectSupport(gl)));
   const scene = useMemo(() => clone(src), [src]);
   const group = useRef();
   const rig = useRef(null);
   const orb = useRef(), orbMat = useRef(), orbLight = useRef();
 
-  // ---- one-time rig setup: rest poses in scene space, eyelids, materials ----------------------
+  // ---- one-time rig setup: rest poses in scene space, morph meshes, materials ----------------------
   useEffect(() => {
     scene.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(scene.matrixWorld).invert();
@@ -51,36 +50,21 @@ function Jason({ position = [0, 0, 0], rotationY = 0, scale = 1 }) {
     const restDir = {};
     Object.entries(AIM).forEach(([n, c]) => (restDir[n] = restP[c].clone().sub(restP[n]).normalize()));
 
-    const mats = {};
+    const mats = {}, morphs = [];
     scene.traverse((o) => {
       if (!o.isMesh) return;
       o.frustumCulled = false;
       const nm = o.material.name;
       if (!mats[nm]) {
-        const look = LOOK[nm] || {};
-        mats[nm] = new THREE.MeshPhysicalMaterial({ color: o.material.color, ...look });
+        const { map, normalMap } = o.material;
+        if (map) map.anisotropy = 8;
+        mats[nm] = new THREE.MeshPhysicalMaterial({ name: nm, map, normalMap, ...LOOK[nm] });
       }
       o.material = mats[nm];
+      if (o.morphTargetDictionary) morphs.push(o);
     });
 
-    // eyelids: skin-coloured shells that slide down over each eye, children of the head bone
-    const headQ = restQ.head, sceneQ = new Q();
-    scene.getWorldQuaternion(sceneQ);
-    const lidQ = new Q().copy(headQ).invert(); // keep lid axes = scene axes while following the head
-    const lids = [];
-    [-1, 1].forEach((sx) => {
-      const eye = restP[sx > 0 ? "eyeL" : "eyeR"];
-      const r = 0.0165;
-      const lid = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14).translate(0, -r, 0), mats.skin);
-      const local = eye.clone().add(new V(0, r, 0)).sub(restP.head).applyQuaternion(lidQ); // head-bone space
-      lid.position.copy(local);
-      lid.quaternion.copy(lidQ);
-      lid.scale.y = 0.001;
-      lid.visible = false;
-      bones.head.add(lid);
-      lids.push(lid);
-    });
-    rig.current = { bones, restQ, restP, restDir, cur, lids, blinkAt: 2.5, blinkStart: -1, approveAt: 5 };
+    rig.current = { bones, restQ, restP, restDir, cur, morphs, blinkAt: 2.5, blinkStart: -1, approveAt: 5 };
   }, [scene]);
 
   const tmp = useMemo(() => ({ q: new Q(), q2: new Q(), v: new V(), v2: new V(), v3: new V(), v4: new V(), p: new V(), look: new V(), d: new V() }), []);
@@ -88,7 +72,7 @@ function Jason({ position = [0, 0, 0], rotationY = 0, scale = 1 }) {
   useFrame((state) => {
     const R = rig.current;
     if (!R || sceneState.t > 1.4) return;
-    const { bones, restQ, restP, restDir, cur, lids } = R;
+    const { bones, restQ, restP, restDir, cur, morphs } = R;
     const t = state.clock.elapsedTime;
     const { q, q2, v, v2, v3, v4, p, look, d } = tmp;
     scene.updateMatrixWorld(true);
@@ -131,7 +115,9 @@ function Jason({ position = [0, 0, 0], rotationY = 0, scale = 1 }) {
       const k = (t - R.blinkStart) / 0.16;
       if (k >= 1) R.blinkStart = -1; else lid = Math.sin(k * Math.PI);
     }
-    lids.forEach((l) => { l.visible = lid > 0.04; l.scale.y = Math.max(0.001, lid); });
+    // the eyes cover the part of the turn the head leaves out
+    const morph = { blink: lid, lookX: Math.max(-1, Math.min(1, yaw * 1.4)), lookY: Math.max(-1, Math.min(1, pitch * 1.8)) };
+    morphs.forEach((o) => Object.entries(o.morphTargetDictionary).forEach(([k, i]) => (o.morphTargetInfluences[i] = morph[k])));
 
     // ---- arms: two-bone IK toward gesture targets (scene space: x = his left, y up, z = facing)
     const sweep = clamp01(sceneState.t * 3);
@@ -192,5 +178,4 @@ function Jason({ position = [0, 0, 0], rotationY = 0, scale = 1 }) {
   );
 }
 
-useGLTF.preload("/models/jason.glb");
 export default Jason;

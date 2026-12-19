@@ -24,6 +24,19 @@ me=body.data;TRIM=np.array([q.material_index==3 for q in me.polygons]);me.polygo
 for n in("lab","brow","glasses"):
     if n in me.attributes: me.attributes.remove(me.attributes[n])
 nv=arr(me.vertices,"normal",3);me.normals_split_custom_set_from_vertices(nv.tolist())
+# ---- open the relaxed hands: uncurl the fingers joint by joint from the tip up, then fan them a little
+HP=arr(me.vertices,"co",3).astype(np.float64)
+for x_ in(1,-1):
+    q=HP*np.array([x_,1,1]);th_=(q[:,0]<.138)&(q[:,2]>.421);hand_=(q[:,0]>.098)&(q[:,2]<.470)&(q[:,2]>.36)&(q[:,1]>-.06)&(q[:,1]<.05);sel=hand_&~th_
+    skv=np.zeros(N_:=len(q),bool);fv_=arr(me.polygons,"vertices",3,np.int32);skv[fv_[arr(me.polygons,"material_index",1,np.int32)==0].ravel()]=True;sel&=skv
+    y0=q[:,1].copy();wk=np.zeros(N_)
+    for jx,jz,tx,tz,ang in((.1415,.4045,.80,-.60,18),(.1500,.4240,.35,-.94,17),(.1530,.4440,.10,-1.,9)):
+        u=(q[:,0]-jx)*-tx*1+(q[:,2]-jz)*tz;w=np.clip(u/.012+.5,0,1);w=w*w*(3-2*w)*sel;a=np.radians(ang)*w;dx,dz=q[:,0]-jx,q[:,2]-jz
+        q[:,0]=jx+dx*np.cos(a)-dz*np.sin(a);q[:,2]=jz+dx*np.sin(a)+dz*np.cos(a);wk=np.maximum(wk,w)
+    f_=np.radians(9)*np.clip((y0+.004)/.026,-1,1)*wk;dz=q[:,2]-.444;q[:,1]+=-np.sin(f_)*dz
+    tw=np.clip((.462-q[:,2])/.02,0,1)*(hand_&th_&skv);q[:,1]-=.008*tw;q[:,0]-=.004*tw
+    HP=q*np.array([x_,1,1])
+me.vertices.foreach_set("co",HP.astype(np.float32).ravel());me.update()
 # ---- eyes: one object, vertex-coloured iris, glossy material ---------------------------------
 EC=V((.0221,-.0375,.8961));R=.01318
 th=[0,.05,.10,.15,.19,.215,.235,.27,.31,.35,.385,.41,.435,.47,.55,.7,.95,1.25,1.7];SEG=40
@@ -67,7 +80,7 @@ def curve(pts,rad,cyc=False,flat=1,res=3):
     sp.use_cyclic_u=cyc;sp.use_endpoint_u=True;sp.order_u=4
     o=bpy.data.objects.new("g",cu);bpy.context.collection.objects.link(o);act(o);bpy.ops.object.convert(target="MESH");o=bpy.context.object;o.data.materials.clear();o.data.materials.append(gm)
     o.data.polygons.foreach_set("use_smooth",[True]*len(o.data.polygons));parts.append(o);return o
-RC=V((.0257,-.0612,.8934));RR=.0180;TR=.0019;wrap=math.radians(12)
+RC=V((.0257,-.0612,.8934));RR=.0180;TR=.0025;wrap=math.radians(12)
 for sx in(-1,1):
     M=Matrix.Rotation(wrap*sx,3,"Z")
     pt=lambda a,r=RR,dy=0:V((RC.x*sx,RC.y,RC.z))+M@V((math.cos(a)*r,dy,math.sin(a)*r))
@@ -148,7 +161,7 @@ for zc_ in np.arange(.650,.600,-.003):                  # highest cut where both
 print("SLEEVE cut",round(zc_,3))
 u_,i_,n_=np.unique(q_[low],return_inverse=True,return_counts=True);cx_=np.bincount(i_,p[low,0])/n_;sl=np.zeros(N,bool);sl[np.where(low)[0]]=abs(cx_)[i_]>.07
 print("SLEEVE comps",sorted(zip(n_.tolist(),cx_.round(3).tolist()),reverse=True)[:5])
-A0=np.zeros(N);A0[sl|(low&(abs(p[:,0])>.112)&(p[:,2]>.565))]=1;A0[cl&(abs(p[:,0])>.128)&(p[:,2]>=zc_)]=1;fix=(low|(cl&(abs(p[:,0])>.128))|(cl&(abs(p[:,0])<.078))|~cl)
+A0=np.zeros(N);A0[sl|(low&(abs(p[:,0])>.119)&(p[:,2]>.565))]=1;A0[cl&(abs(p[:,0])>.128)&(p[:,2]>=zc_)]=1;fix=(low|(cl&(abs(p[:,0])>.128))|(cl&(abs(p[:,0])<.078))|~cl)
 for _ in range(400):
     B_=(np.bincount(ed[:,0],A0[ed[:,1]],N)+np.bincount(ed[:,1],A0[ed[:,0]],N))/dg;A0=np.where(fix,A0,B_)
 for s_,x in(("L",1),("R",-1)):
@@ -199,9 +212,22 @@ for f in bmesh.ops.holes_fill(bm,edges=hole,sides=0)["faces"]:
 # relax the patched armpit; its rim still samples the old trim and its shadow
 for f in {f for e in hole if e.is_valid for q in e.verts for f in q.link_faces if f.material_index==2}:
     for l in f.loops: l[ul].uv=cream
-pit=[q for q in bm.verts if q.link_faces and all(f.material_index==2 for f in q.link_faces) and .085<abs(q.co.x)/S<.135 and .545<q.co.z/S<.69]
+pit=[q for q in bm.verts if q.link_faces and all(f.material_index==2 for f in q.link_faces) and .085<abs(q.co.x)/S<.135 and .50<q.co.z/S<.69]
 bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4],ngon_method="BEAUTY")
 for _ in range(14): bmesh.ops.smooth_vert(bm,verts=pit,factor=.5,use_axis_x=True,use_axis_y=True,use_axis_z=True)
+# crumbs the cuts left around the sleeves
+seen=set();bm.faces.ensure_lookup_table();crumbs=[]
+for f0 in bm.faces:
+    if f0 in seen or f0.material_index not in(0,2): continue
+    st_=[f0];seen.add(f0);comp=[]
+    while st_:
+        f=st_.pop();comp.append(f)
+        for e in f.edges:
+            for g_ in e.link_faces:
+                if g_ not in seen: seen.add(g_);st_.append(g_)
+    if len(comp)<150 and abs(comp[0].calc_center_median().x)/S>.07 and comp[0].calc_center_median().z/S<.75: crumbs+=comp
+crumbs=list(set(crumbs)|{f for f in bm.faces if f.material_index==1 and f.calc_center_median().z/S<.75})   # hair mislabelled in the armpit
+print("CRUMBS",len(crumbs));bmesh.ops.delete(bm,geom=crumbs,context="FACES")
 # hem band: outer wall, rolled edge, lining that closes onto the arm
 for s_,n in((1,"L"),(-1,"R")):
     b_,u_=fr[s_];ex=V((1,0,0));ex=(ex-u_*ex.dot(u_)).normalized();ey=u_.cross(ex);vi=body.vertex_groups["upperArm"+n].index;prev=None
@@ -238,6 +264,14 @@ for s_,n in((1,"L"),(-1,"R")):
 for q in bm.verts:                                                   # cut verts created by the bisect need shape data too
     for k_ in sh:
         if abs(q.co.x)/S>.09 and q.co.z/S<.8: q[k_]=q.co
+# cloth never follows the forearm, otherwise the armpit patch is dragged out as a sliver when the elbow bends
+for q in {q for f in bm.faces if f.material_index==2 for q in f.verts}:
+    for n in "LR":
+        w=0
+        for h in("forearm","hand","thumb","index","fingers"):
+            i=body.vertex_groups[h+n].index
+            if i in q[dl]: w+=q[dl][i];del q[dl][i]
+        if w: i=body.vertex_groups["upperArm"+n].index;q[dl][i]=q[dl].get(i,0)+w
 bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>3]);bm.normal_update()
 bm.to_mesh(me);bm.free();me.update();mi=arr(me.polygons,"material_index",1,np.int32);me.normals_split_custom_set_from_vertices(arr(me.vertices,"normal",3).tolist())
 # only the skin carries the blink target

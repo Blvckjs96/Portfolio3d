@@ -4,25 +4,31 @@ import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { AMBER_GLOW, TEAL_GLOW, clamp01, sceneState } from "./shared";
+import { AMBER, clamp01, glow, sceneState } from "./shared";
+import Halo from "./Halo";
 
 const ktx2 = new KTX2Loader().setTranscoderPath("/basis/");
 
+const DECISION = glow("#ff9a24", 5);
 const V = THREE.Vector3, Q = THREE.Quaternion;
 const NAMES = ["hips", "spine", "chest", "neck", "head", "eyeL", "eyeR", "clavL", "clavR", "upperArmL", "upperArmR", "forearmL", "forearmR", "handL", "handR", "fingersL", "fingersR"];
 const PARENT = { spine: "hips", chest: "spine", neck: "chest", head: "neck", eyeL: "head", eyeR: "head", clavL: "chest", clavR: "chest", upperArmL: "clavL", upperArmR: "clavR", forearmL: "upperArmL", forearmR: "upperArmR", handL: "forearmL", handR: "forearmR" };
 const AIM = { upperArmL: "forearmL", upperArmR: "forearmR", forearmL: "handL", forearmR: "handR", handL: "fingersL", handR: "fingersR" };
 const AX = { x: new V(1, 0, 0), y: new V(0, 1, 0), z: new V(0, 0, 1) };
+const basis = (dir, normal) => {
+  const y = dir.clone().normalize(), z = normal.clone().projectOnPlane(y).normalize();
+  return new Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(y.clone().cross(z), y, z));
+};
 const rot = (a, ang) => new Q().setFromAxisAngle(AX[a], ang);
 
 // clay response per region; colour, folds and occlusion come from the baked textures in the GLB
 const LOOK = {
   skin: { roughness: 0.52, sheen: 1, sheenColor: "#ff9a78", sheenRoughness: 0.45, clearcoat: 0.12, clearcoatRoughness: 0.6, emissive: "#40180c", emissiveIntensity: 0.18 },
   hair: { roughness: 0.42, sheen: 0.7, sheenColor: "#ff8a5a", sheenRoughness: 0.4, clearcoat: 0.2 },
-  shirt: { side: THREE.DoubleSide, roughness: 0.88, envMapIntensity: 0.75, sheen: 0.35, sheenColor: "#fff4e0", sheenRoughness: 0.6 },
-  trousers: { roughness: 0.85, envMapIntensity: 0.75, sheen: 0.25, sheenColor: "#5d74a8", sheenRoughness: 0.6 },
+  shirt: { side: THREE.DoubleSide, specularIntensity: 0.25, emissive: "#ffe9c9", emissiveIntensity: 0.16, roughness: 0.92, envMapIntensity: 0.45, sheen: 0.1, sheenColor: "#fff4e0", sheenRoughness: 0.6 },
+  trousers: { specularIntensity: 0.3, roughness: 0.9, envMapIntensity: 0.4, sheen: 0.15, sheenColor: "#5d74a8", sheenRoughness: 0.6 },
   shoes: { roughness: 0.4, clearcoat: 0.3 },
-  glasses: { color: "#0d0d10", roughness: 0.18, metalness: 0.35, clearcoat: 1 },
+  glasses: { color: "#030304", roughness: 0.3, envMapIntensity: 0.35, clearcoat: 0.5, clearcoatRoughness: 0.12 },
   lens: { color: "#000000", roughness: 0, transparent: true, opacity: 0.07, depthWrite: false },
   eye: { roughness: 0.25, clearcoat: 0.7, clearcoatRoughness: 0.03, envMapIntensity: 0.55, vertexColors: true },
 };
@@ -33,7 +39,7 @@ function Jason({ position = [0, 0, 0], rotationY = 0, scale = 1 }) {
   const scene = useMemo(() => clone(src), [src]);
   const group = useRef();
   const rig = useRef(null);
-  const orb = useRef(), orbMat = useRef(), orbLight = useRef();
+  const orb = useRef(), orbLight = useRef();
 
   // ---- one-time rig setup: rest poses in scene space, morph meshes, materials ----------------------
   useEffect(() => {
@@ -59,6 +65,7 @@ function Jason({ position = [0, 0, 0], rotationY = 0, scale = 1 }) {
         const { map, normalMap } = o.material;
         if (map) map.anisotropy = 8;
         mats[nm] = new THREE.MeshPhysicalMaterial({ name: nm, map, normalMap, ...LOOK[nm] });
+        if (nm === "shirt") mats[nm].emissiveMap = map;
       }
       o.material = mats[nm];
       if (o.morphTargetDictionary) morphs.push(o);
@@ -121,7 +128,8 @@ function Jason({ position = [0, 0, 0], rotationY = 0, scale = 1 }) {
 
     // ---- arms: two-bone IK toward gesture targets (scene space: x = his left, y up, z = facing)
     const sweep = clamp01(sceneState.t * 3);
-    const arm = (s, target, pole, rollHand = 0) => {
+    // fingers = where the hand points, palm = where the palm faces; the forearm takes half of the twist
+    const arm = (s, target, pole, fingers, palm) => {
       const U = "upperArm" + s, F = "forearm" + s, H = "hand" + s;
       v.copy(restP[U]); v.y += br * 0.004;                                   // shoulder
       const L1 = restP[F].distanceTo(restP[U]), L2 = restP[H].distanceTo(restP[F]);
@@ -136,32 +144,34 @@ function Jason({ position = [0, 0, 0], rotationY = 0, scale = 1 }) {
       p.copy(v3).sub(v).normalize();
       drive(U, new Q().setFromUnitVectors(restDir[U], p).multiply(restQ[U]));
       p.copy(v4).sub(v3).normalize();
+      const restPalm = new V(s === "L" ? -1 : 1, 0, 0);
       const f = new Q().setFromUnitVectors(restDir[F], p);
-      f.premultiply(new Q().setFromAxisAngle(p, rollHand * 0.6)).multiply(restQ[F]);
-      drive(F, f);
-      const hq = new Q().setFromUnitVectors(restDir[H], p).premultiply(new Q().setFromAxisAngle(p, rollHand * 0.4)).multiply(restQ[H]);
-      drive(H, hq);
+      const a0 = restPalm.clone().applyQuaternion(f).projectOnPlane(p).normalize(), a1 = palm.clone().projectOnPlane(p).normalize();
+      const twist = Math.atan2(a0.clone().cross(a1).dot(p), a0.dot(a1));
+      drive(F, f.premultiply(new Q().setFromAxisAngle(p, twist * 0.5)).multiply(restQ[F]));
+      drive(H, basis(fingers, palm).multiply(basis(restDir[H], restPalm).invert()).multiply(restQ[H]));
       return v4.clone();
     };
-    // his left hand conducts: slow figure of eight, points at the hovered panel, presents on scroll
+    // his left hand conducts: open palm, slow figure of eight, reaches for the hovered panel, presents on scroll
     const S = restP.upperArmL;
-    const idleL = new V(S.x + 0.30 + Math.sin(t * 1.1) * 0.05, S.y - 0.12 + Math.sin(t * 1.7 + 1) * 0.05, S.z + 0.34 + Math.cos(t * 1.1) * 0.05);
-    const presentL = new V(S.x + 0.50, S.y + 0.14, S.z + 0.16);
-    const targetL = idleL.lerp(presentL, sweep * 0.8);
-    if (focus) { const dirF = look.clone().sub(S).normalize(); targetL.copy(S).addScaledVector(dirF, 0.5); }
-    arm("L", targetL, new V(0.5, -0.9, -0.2));
-    // right hand: raised palm that holds the decision light
+    const beat = Math.sin(t * 1.1), lift = Math.sin(t * 1.7 + 1);
+    const targetL = new V(S.x + 0.20 + beat * 0.05, S.y - 0.17 + lift * 0.04, S.z + 0.25 + Math.cos(t * 1.1) * 0.04);
+    targetL.lerp(new V(S.x + 0.36, S.y + 0.14, S.z + 0.16), sweep * 0.8);
+    if (focus) { const dirF = look.clone().sub(S).normalize(); targetL.copy(S).addScaledVector(dirF, 0.42); }
+    const wristL = arm("L", targetL, new V(0.5, -0.9, -0.2), new V(0.7 + beat * 0.18, 0.6 + lift * 0.14, 0.35), new V(-0.15, -0.45, 0.9));
+    // right hand: open palm, turned up, carrying the decision light
     const SR = restP.upperArmR;
-    const targetR = new V(SR.x - 0.20 + Math.sin(t * 1.3) * 0.02, SR.y - 0.02 + Math.sin(t * 1.9) * 0.025 + flash * 0.10, SR.z + 0.33);
-    const wrist = arm("R", targetR, new V(-0.5, -0.9, -0.1), 1.6);
+    const targetR = new V(SR.x - 0.13 + Math.sin(t * 1.3) * 0.02, SR.y - 0.17 + Math.sin(t * 1.9) * 0.02 + flash * 0.07, SR.z + 0.27);
+    const fingersR = new V(-0.8, 0.22, 0.5), palmR = new V(0.12, 0.92, 0.38);
+    const wrist = arm("R", targetR, new V(-0.5, -0.9, -0.1), fingersR, palmR);
 
-    // ---- decision light: teal while proposing, amber only at the moment of approval -------------
+    // ---- decision light: amber, always on over the open palm, flares at the moment of approval ------
     if (orb.current) {
-      orb.current.position.copy(wrist).add(new V(-0.012, 0.085 + flash * 0.02, 0.03));
-      const s = 0.032 * (1 + flash * 0.9);
-      orb.current.scale.setScalar(s / 0.032);
-      orbMat.current.color.copy(TEAL_GLOW).lerp(AMBER_GLOW, flash).multiplyScalar(1.6 + flash * 2.6);
-      orbLight.current.intensity = flash * 2.4;
+      orb.current.position.copy(wrist).addScaledVector(fingersR.normalize(), 0.1).addScaledVector(palmR.normalize(), 0.115 + Math.sin(t * 2.1) * 0.006 + flash * 0.03);
+      orb.current.scale.setScalar(1 + Math.sin(t * 2.1) * 0.05 + flash * 0.5);
+      orbLight.current.intensity = 5 + flash * 7;
+      scene.localToWorld(sceneState.handR.copy(orb.current.position));
+      scene.localToWorld(sceneState.handL.copy(wristL).add(v.set(0.1, 0.13, 0.05)));
     }
   });
 
@@ -169,11 +179,14 @@ function Jason({ position = [0, 0, 0], rotationY = 0, scale = 1 }) {
     <group ref={group} position={position} rotation={[0, rotationY, 0]} scale={scale}
       onClick={(e) => { e.stopPropagation(); if (sceneState.approve < 0) sceneState.approve = 0; }}>
       <primitive object={scene} />
-      <mesh ref={orb}>
-        <sphereGeometry args={[0.032, 20, 20]} />
-        <meshBasicMaterial ref={orbMat} color={TEAL_GLOW} toneMapped={false} />
-        <pointLight ref={orbLight} color="#f5a524" distance={1.6} decay={2} intensity={0} />
-      </mesh>
+      <group ref={orb}>
+        <mesh>
+          <sphereGeometry args={[0.022, 24, 24]} />
+          <meshBasicMaterial color={DECISION} toneMapped={false} />
+        </mesh>
+        <Halo color="#ff9a1f" size={0.4} opacity={1} />
+        <pointLight ref={orbLight} color={AMBER} distance={2.6} decay={2} intensity={5} />
+      </group>
     </group>
   );
 }

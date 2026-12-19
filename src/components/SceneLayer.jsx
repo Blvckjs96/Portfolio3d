@@ -12,7 +12,7 @@ const Poster = () => (
 );
 
 const SceneLayer = () => {
-  const isMobile = useMediaQuery({ maxWidth: 767 });
+  const isMobile = useMediaQuery({ maxWidth: 1023 });
   const [webgl] = useState(hasWebGL);
   const [mount, setMount] = useState(false);
   const [ready, setReady] = useState(false);
@@ -25,7 +25,7 @@ const SceneLayer = () => {
       <div className="absolute inset-0 bg-[#0b0e0f]" />
       {!webgl && <Poster />}
       {/* keeps text readable over the scene */}
-      <div className="absolute inset-0 z-[1] bg-gradient-to-b md:bg-gradient-to-r from-[#0b0e0f]/70 via-[#0b0e0f]/20 to-transparent" />
+      <div className="absolute inset-0 z-[1] bg-gradient-to-b lg:bg-gradient-to-r from-[#0b0e0f]/70 via-[#0b0e0f]/10 to-transparent" />
       {webgl && mount && (
         <SafeBoundary fallback={<Poster />}>
           <Suspense fallback={null}>

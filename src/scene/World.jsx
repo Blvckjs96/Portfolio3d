@@ -146,7 +146,7 @@ export default function World({ isMobile, onReady }) {
       {tier >= 2 ? (
         <EffectComposer multisampling={4} disableNormalPass>
           {fx[0]}
-          <DepthOfField worldFocusDistance={12} worldFocusRange={7} bokehScale={1.6} height={360} />
+          <DepthOfField worldFocusDistance={12} worldFocusRange={7} bokehScale={1.6} height={720} />
           {fx[1]}
           {fx[2]}
         </EffectComposer>

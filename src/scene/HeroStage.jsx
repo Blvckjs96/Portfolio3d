@@ -10,7 +10,7 @@ import { AMBER, AMBER_GLOW, TEAL, TEAL_GLOW, glow, sceneState, useLabel } from "
 const CORE = [0.6, 2.3, -1.8];
 const JASON = { position: [3.1, -0.28, -0.4], rotationY: -0.6, scale: 2.3 };
 // where his raised right hand (the decision light) sits in stage space
-const HAND = new THREE.Vector3(-0.2, 1.46, 0.36).multiplyScalar(JASON.scale).applyAxisAngle(new THREE.Vector3(0, 1, 0), JASON.rotationY).add(new THREE.Vector3(...JASON.position)).toArray();
+const HAND = new THREE.Vector3(-0.39, 1.45, 0.34).multiplyScalar(JASON.scale).applyAxisAngle(new THREE.Vector3(0, 1, 0), JASON.rotationY).add(new THREE.Vector3(...JASON.position)).toArray();
 
 // ---- curved glass console (annular sector, extruded) -------------------------------------------
 function Console() {
@@ -55,6 +55,17 @@ function Core() {
   });
   return (
     <group ref={group} position={CORE}>
+      <pointLight position={[1.4, 1.1, 1.6]} color="#ffffff" intensity={9} distance={3.2} decay={2} />
+      <pointLight position={[-1.5, -0.6, 1.4]} color="#8b7cff" intensity={10} distance={3.2} decay={2} />
+      {/* two lit arcs inside the glass shell: the chrome reflects light, the shell splits them into colour */}
+      <mesh rotation={[0.5, 0, 0.5]}>
+        <torusGeometry args={[0.8, 0.014, 8, 64, 1.9]} />
+        <meshBasicMaterial color={glow("#ffffff", 2.6)} toneMapped={false} />
+      </mesh>
+      <mesh rotation={[-0.6, 0.5, 3.5]}>
+        <torusGeometry args={[0.78, 0.012, 8, 64, 1.5]} />
+        <meshBasicMaterial color={glow("#8b7cff", 3)} toneMapped={false} />
+      </mesh>
       <mesh>
         <icosahedronGeometry args={[0.62, 3]} />
         <meshPhysicalMaterial color="#f4fbff" metalness={1} roughness={0.04} envMapIntensity={8} iridescence={1} iridescenceIOR={1.6} iridescenceThicknessRange={[200, 700]} clearcoat={1} />

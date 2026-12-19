@@ -11,7 +11,7 @@ const Projects = () => {
     <section id="projects" className="c-space section-spacing" aria-labelledby="projects-title">
       <h2 id="projects-title" className="text-heading">Projects</h2>
 
-      <LiquidGlass as="article" className="mt-10 lg-card" radius={32} bezel={26} tilt={2}>
+      <LiquidGlass as="article" className="mt-10 lg-card lg-solid" radius={32} bezel={26} tilt={2}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="flex items-center gap-3 text-3xl font-semibold"><Icon icon={ICONS[0]} size={28} />{flagship.title}</h3>
           <span className="console-label text-aqua">Flagship · {flagship.status}</span>
@@ -29,7 +29,7 @@ const Projects = () => {
 
       <div className="grid gap-4 mt-4 md:grid-cols-2">
         {others.map((p, n) => (
-          <LiquidGlass as="article" key={p.id} className="lg-card" radius={28} bezel={22}>
+          <LiquidGlass as="article" key={p.id} className="lg-card lg-solid" radius={28} bezel={22}>
             <h3 className="flex items-center gap-3 text-2xl font-semibold"><Icon icon={ICONS[n + 1] || Bot} size={24} />{p.title}</h3>
             <p className="mt-1 console-label text-neutral-500">{p.status}</p>
             <p className="mt-3 text-neutral-300">{p.summary}</p>

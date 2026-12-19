@@ -190,6 +190,7 @@ body {
   50% { border-radius: calc(var(--r) * 1.2) calc(var(--r) * 0.92) calc(var(--r) * 1.12) calc(var(--r) * 0.95) / calc(var(--r) * 0.95) calc(var(--r) * 1.18) calc(var(--r) * 0.95) calc(var(--r) * 1.12); }
 }
 .lg-card { padding: 1.5rem; --lg-a: rgba(150, 235, 242, 0.1); --lg-b: rgba(5, 13, 17, 0.8); }
+.lg-solid { --lg-a: rgba(16, 34, 40, 0.985); --lg-b: rgba(6, 13, 17, 0.99); }
 @media (min-width: 768px) { .lg-card { padding: 2rem; } }
 .lg-btn { display: inline-flex; cursor: pointer; font-weight: 600; color: #fff; transition: scale 0.2s, filter 0.2s; }
 .lg-btn .lg-content { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1.45rem; white-space: nowrap; }

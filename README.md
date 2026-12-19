@@ -108,3 +108,16 @@ flowchart LR
 Reach out through the [contact form](https://portfolio3d-xem2.onrender.com/#contact) — My solution will scope your project before I even reply.
 
 </div>
+
+## Cloudflare Worker preview (Phase 1)
+
+Production still runs on Render (`server.js`). The `worker/` directory is the Cloudflare version: one Worker serving the built site and `/api/*`, with a D1 database for leads. Nothing here is deployed.
+
+```bash
+npm run worker:migrate          # create the local D1 tables (.wrangler/ is local state)
+echo "ADMIN_SECRET=pick-something" > .dev.vars
+npm run worker:dev              # build, then http://localhost:8787 (admin at /admin)
+npm test
+```
+
+Secrets to set on Cloudflare before cutover (`wrangler secret put`): `ADMIN_SECRET`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL`, `RESEND_API_KEY`, `TURNSTILE_SECRET` (plus `VITE_TURNSTILE_SITE_KEY` at build time). Without the email keys the Worker stores the lead and records `notify_status = mock`; without the Turnstile key the check is skipped. `wrangler.jsonc` holds a placeholder D1 id until the database is created.

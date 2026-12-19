@@ -1,13 +1,16 @@
 /* stylelint-disable at-rule-no-unknown */
-@import url("https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300..800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300..800&family=Geist+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
 /* stylelint-enable at-rule-no-unknown */
 @theme {
-  --color-primary: #030412;
-  --color-midnight: #06091f;
-  --color-navy: #161a31;
-  --color-indigo: #1f1e39;
-  --color-storm: #282b4b;
+  --color-primary: #101314;
+  --color-midnight: #0c0f10;
+  --color-navy: #171b1d;
+  --color-indigo: #1a1f21;
+  --color-storm: #252b2e;
+  /* Human in the Loop: teal = AI / system, amber = Jason's approval. Amber is never decoration. */
+  --color-amber: #f5a524;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
   --color-aqua: #33c2cc;
   --color-mint: #57db96;
   --color-teal: #0c8a99;
@@ -51,7 +54,7 @@
   }
 }
 body {
-  background: #030412;
+  background: #101314;
   font-family: "Funnel Display", sans-serif;
   color: white;
   scroll-behavior: smooth;
@@ -133,9 +136,89 @@ body {
 }
 
 .field-input {
-  @apply w-full min-h-10 rounded-md px-3 py-2 text-sm bg-white/10 transition duration-200 placeholder-neutral-500 border border-white/10 mt-2;
+  @apply w-full min-h-10 rounded-xl px-3 py-2 text-sm bg-white/[0.06] transition duration-200 placeholder-neutral-500 border border-white/15 mt-2 backdrop-blur-sm focus:border-aqua/60;
 }
 
 .field-input-focus {
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20;
+}
+
+/* Human in the Loop */
+.console-label {
+  @apply font-mono text-xs tracking-wide uppercase;
+}
+
+
+@layer components {
+/* ───────── Liquid glass: refraction map + rim come from LiquidGlass.jsx; this is the material ───────── */
+.lg { isolation: isolate; border-radius: var(--r, 24px); }
+.lg-body {
+  position: absolute; inset: 0; border-radius: inherit; z-index: -3; pointer-events: none;
+  background: linear-gradient(140deg, var(--lg-a, rgba(160,240,246,0.11)), var(--lg-b, rgba(8,18,22,0.34)));
+  -webkit-backdrop-filter: blur(18px) saturate(1.7) brightness(1.1);
+  backdrop-filter: blur(18px) saturate(1.7) brightness(1.1);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    inset 0 16px 24px -16px rgba(255, 255, 255, 0.26),
+    inset 0 -22px 30px -20px rgba(0, 0, 0, 0.6),
+    0 22px 50px -14px rgba(0, 0, 0, 0.6),
+    0 0 36px -12px rgba(51, 194, 204, 0.3);
+  transition: box-shadow 0.35s;
+}
+.lg:hover .lg-body {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    inset 0 16px 24px -16px rgba(255, 255, 255, 0.34),
+    inset 0 -22px 30px -20px rgba(0, 0, 0, 0.55),
+    0 26px 56px -14px rgba(0, 0, 0, 0.6),
+    0 0 46px -8px rgba(51, 194, 204, 0.5);
+}
+.lg[data-tone="amber"] { --lg-a: rgba(255, 196, 96, 0.3); --lg-b: rgba(110, 56, 0, 0.34); }
+.lg[data-tone="amber"] .lg-body { box-shadow: inset 0 0 0 1px rgba(255, 220, 160, 0.18), inset 0 16px 24px -16px rgba(255, 236, 200, 0.4), inset 0 -22px 30px -20px rgba(0, 0, 0, 0.5), 0 20px 46px -14px rgba(0, 0, 0, 0.55), 0 0 40px -6px rgba(245, 165, 36, 0.5); }
+.lg-spec { position: absolute; inset: 0; border-radius: inherit; z-index: -2; pointer-events: none; background-size: 100% 100%; mix-blend-mode: screen; }
+.lg-glare {
+  position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+  background: radial-gradient(260px circle at var(--mx, 30%) var(--my, 0%), rgba(255, 255, 255, 0.17), transparent 62%);
+}
+.lg:hover .lg-glare { opacity: 1; }
+.lg-content { position: relative; z-index: 1; display: block; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.lg-float { animation: lg-float 7s ease-in-out infinite; }
+.lg-morph { animation: lg-morph 11s ease-in-out infinite; }
+@keyframes lg-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+@keyframes lg-morph {
+  0%, 100% { border-radius: calc(var(--r) * 1) calc(var(--r) * 1.22) calc(var(--r) * 0.92) calc(var(--r) * 1.1) / calc(var(--r) * 1.12) calc(var(--r) * 0.92) calc(var(--r) * 1.2) calc(var(--r) * 1); }
+  50% { border-radius: calc(var(--r) * 1.2) calc(var(--r) * 0.92) calc(var(--r) * 1.12) calc(var(--r) * 0.95) / calc(var(--r) * 0.95) calc(var(--r) * 1.18) calc(var(--r) * 0.95) calc(var(--r) * 1.12); }
+}
+.lg-card { padding: 1.5rem; --lg-a: rgba(150, 235, 242, 0.1); --lg-b: rgba(5, 13, 17, 0.8); }
+.lg-solid { --lg-a: rgba(16, 34, 40, 0.985); --lg-b: rgba(6, 13, 17, 0.99); }
+@media (min-width: 768px) { .lg-card { padding: 2rem; } }
+.lg-btn { display: inline-flex; cursor: pointer; font-weight: 600; color: #fff; transition: scale 0.2s, filter 0.2s; }
+.lg-btn .lg-content { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1.45rem; white-space: nowrap; }
+.lg-btn:active { scale: 0.97; }
+.lg-btn:focus-visible { outline: 2px solid var(--color-aqua); outline-offset: 3px; }
+.lg-btn[data-tone="amber"] { color: #fff7e6; }
+.lg-btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+
+/* ───────── Icons (Lucide): stroke redraw, light pulse along the stroke, glow, 3D tilt ───────── */
+.ic { display: inline-flex; flex: none; vertical-align: middle; color: var(--color-aqua); --ix: 0; --iy: 0;
+  transform: perspective(240px) rotateY(calc(var(--ix) * 20deg)) rotateX(calc(var(--iy) * -20deg));
+  transition: transform 0.25s ease-out, filter 0.3s; }
+.ic[data-tone="amber"] { color: var(--color-amber); }
+.ic[data-tone="plain"] { color: currentColor; }
+:is(a, button, .lg):hover .ic { filter: drop-shadow(0 0 4px rgba(51, 194, 204, 0.95)) drop-shadow(0 0 12px rgba(51, 194, 204, 0.5)); }
+:is(a, button, .lg):hover .ic[data-tone="amber"] { filter: drop-shadow(0 0 4px rgba(245, 165, 36, 0.95)) drop-shadow(0 0 12px rgba(245, 165, 36, 0.55)); }
+:is(a, button, .lg):hover .ic svg { stroke: url(#ic-sweep); }
+:is(a, button, .lg):hover .ic[data-tone="amber"] svg { stroke: url(#ic-sweep-amber); }
+:is(a, button, .lg):hover .ic svg :is(path, line, circle, ellipse, rect, polyline, polygon) { stroke-dasharray: 1; animation: ic-draw 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes ic-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* role line: liquid cross-fade in a fixed box, so the layout never jumps */
+.role-stack { display: inline-grid; }
+.role-stack > span { grid-area: 1 / 1; transition: opacity 0.7s ease, filter 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.role-stack > span[data-on="false"] { opacity: 0; filter: blur(10px); transform: translateY(0.35em) scale(0.98); }
+
+}
+
+.skip-link {
+  @apply absolute left-4 -top-20 z-[60] rounded-md bg-amber px-4 py-2 font-medium text-black focus:top-4;
 }

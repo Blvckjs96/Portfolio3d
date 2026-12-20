@@ -147,7 +147,7 @@ export function studio() {
   return studioTex;
 }
 
-export const faceUniforms = (w, h) => ({ hover: { value: 0 }, sweep: { value: 0 }, flash: { value: 0 }, show: { value: 1 }, size: { value: new THREE.Vector2(w, h) } });
+export const faceUniforms = (w, h) => ({ hover: { value: 0 }, sweep: { value: 0 }, flash: { value: 0 }, show: { value: 1 }, back: { value: 0 }, core: { value: CORE }, size: { value: new THREE.Vector2(w, h) } });
 
 // the page sits above the canvas: a press on a link or button must not also reach the glass behind it
 export const onGlass = (e) => !e.nativeEvent.target.closest?.("a,button,input,textarea,label,dialog");

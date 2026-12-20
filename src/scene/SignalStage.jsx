@@ -33,7 +33,7 @@ export default function SignalStage({ isMobile }) {
     <group>
       <group ref={gate} position={L.gate} scale={L.s}>
         <Slab chapter={4} w={W} h={H} uniforms={uniforms}><mesh ref={txt} renderOrder={3} position={[0, 0, 0.1]} raycast={() => null}><planeGeometry args={[W, H]} /><meshBasicMaterial map={face} transparent depthWrite={false} toneMapped={false} /></mesh></Slab>
-        <Beam w={W} h={H} seed={3} idle={0.34} drive={(u) => { u.show.value = weight(4); u.on.value = at.k; }} />
+        <Beam face={uniforms} w={W} h={H} seed={3} idle={0.34} drive={(u) => { u.show.value = weight(4); u.on.value = at.k; }} />
       </group>
       <group ref={form} position={L.form} />
       <Spark from={at.form} to={at.gate} bend={at.bend} drive={(u) => { const a = sceneState.approve; u.head.value = a >= 0 ? a / 0.22 : -9; u.tint.value.copy(TEAL_GLOW).multiplyScalar(weight(4)); }} />

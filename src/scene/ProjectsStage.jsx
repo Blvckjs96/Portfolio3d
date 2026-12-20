@@ -62,7 +62,7 @@ function Screen({ i, at, small, live, flow }) {
     uniforms.hover.value = D(uniforms.hover.value, hover || open ? 1 : 0, 6, dt);
     uniforms.sweep.value = o.rotation.y * 1.6 + Math.sin(t * 0.35) * 0.4;
     art.current.material.opacity = (1 - smooth(clamp01((m.u - 0.14) / 0.34))) * weight(2); dark.current.material.opacity = weight(2);
-    uniforms.show.value = w * (1 + (flow.target === i ? flow.lit : 0) * 0.8);
+    uniforms.show.value = w * (1 + (flow.target === i ? flow.lit : 0) * 0.3);
     o.getWorldPosition(live);
     if (open) sceneState.point = live;
     else if (hover) sceneState.focus = live;
@@ -79,7 +79,7 @@ function Screen({ i, at, small, live, flow }) {
           <meshBasicMaterial map={tex} transparent toneMapped={false} depthWrite={false} />
         </mesh>
       </Slab>
-      <Beam w={W} h={H} seed={i} drive={(u) => feed(u, flow, i, 2)} />
+      <Beam face={uniforms} w={W} h={H} seed={i} drive={(u) => feed(u, flow, i, 2)} />
     </group>
   );
 }

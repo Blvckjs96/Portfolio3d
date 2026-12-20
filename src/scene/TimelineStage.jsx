@@ -39,7 +39,7 @@ function Box({ i, L, live, st }) {
     o.rotation.set(0.10 * (1 - near) + square[0] * near, (1 - near) * (1.5 - i) * 0.13 + square[1] * near, 0, "YXZ");
     // the light arrives, the rim lights up once: this is the one that was chosen
     hot.flash = D(hot.flash, 0, 2.2, dt); if (st.hit === i) { st.hit = -1; hot.flash = 1.3; }
-    uniforms.show.value = w * (1 + near * 0.5 + hot.flash * 1.4); uniforms.hover.value = hot.h; uniforms.sweep.value = Math.sin(t * 0.35) * 0.5;
+    uniforms.show.value = w * (1 + near * 0.2 + hot.flash * 1.4); uniforms.hover.value = hot.h; uniforms.sweep.value = Math.sin(t * 0.35) * 0.5;
     txt.current.material.opacity = (1 - smooth(clamp01((near - 0.4) / 0.28))) * weight(3); dark.current.material.opacity = weight(3);
     o.getWorldPosition(live);
     if (st.year === i) sceneState.point = live;
@@ -60,7 +60,7 @@ function Box({ i, L, live, st }) {
         <mesh ref={dark} renderOrder={2} position={[0, 0, 0.09]} raycast={() => null}><planeGeometry args={[L.w, L.h]} /><meshBasicMaterial map={back} transparent depthWrite={false} toneMapped={false} /></mesh>
         <mesh ref={txt} renderOrder={3} position={[0, 0, 0.1]} raycast={() => null}><planeGeometry args={[L.w, L.h]} /><meshBasicMaterial map={face} transparent depthWrite={false} toneMapped={false} /></mesh>
       </Slab>
-      <Beam w={L.w} h={L.h} seed={i} drive={(u, clock) => { const s = clock.elapsedTime - st.at, mine = st.year === i; u.show.value = weight(3); u.on.value = mine ? 0.45 + 0.55 * (1 - smooth(clamp01((s - 1.2) / 1.2))) : 0; u.head.value = mine ? (s - 0.05) / 0.7 : 2; }} />
+      <Beam face={uniforms} w={L.w} h={L.h} seed={i} drive={(u, clock) => { const s = clock.elapsedTime - st.at, mine = st.year === i; u.show.value = weight(3); u.on.value = mine ? 0.45 + 0.55 * (1 - smooth(clamp01((s - 1.2) / 1.2))) : 0; u.head.value = mine ? (s - 0.05) / 0.7 : 2; }} />
     </group>
   );
 }

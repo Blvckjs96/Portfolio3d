@@ -12,7 +12,7 @@ import AboutStage from "./AboutStage";
 import TimelineStage from "./TimelineStage";
 import SignalStage from "./SignalStage";
 import Core from "./Core";
-import { AZ, BG, CHAPTERS, STAND, STEP, TEAL, awayFrom, clamp01, hallCube, lap, sceneState } from "./shared";
+import { AZ, BG, CHAPTERS, STAND, STEP, TEAL, awayFrom, clamp01, framePhone, hallCube, lap, phone, sceneState, smooth } from "./shared";
 
 const ACES = 6; // ToneMappingMode.ACES_FILMIC of postprocessing, which is not a direct dependency
 const UP = new THREE.Vector3(0, 1, 0);
@@ -50,6 +50,8 @@ function Rig({ isMobile }) {
     if (M.n++ % 45 === 0) {
       M.spans = CHAPTERS.map((id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return r ? [r.top + y, Math.max(r.top + y, r.bottom + y - vh)] : [1e6, 1e6]; });
       const card = document.querySelector("#home > *");
+      const pin = document.querySelector("#experience .chapter-pin"), [head, picks] = pin?.children ?? [];
+      if (isMobile && picks) framePhone(STAND.mobile[3], state.camera.fov, window.innerWidth, vh, head.offsetTop + head.offsetHeight, picks.offsetTop - 12);
       if (card) M.card = card.offsetHeight + parseFloat(getComputedStyle(card).marginTop);
     }
     // a chapter holds still while its page is pinned; the camera travels during the screen in between
@@ -86,7 +88,8 @@ function Rig({ isMobile }) {
       const free = Math.max(0.3, 1 - M.card / vh), D = Math.min(19, Math.max(9.6 / free, 6.6 / aspect) / 1.041), y0 = 5.2 + (1 - free) * 0.5206 * D;
       looks[0].y = y0; cams[0].y = y0 + 0.7; cams[0].z = looks[0].z + D;
       // short phones: let the scene sink a little, the heading needs the top
-      const s = Math.min(1.6, Math.max(0, aspect - 0.462) * 13); for (const i of [2, 3, 4]) { cams[i].y += s; looks[i].y += s; }
+      const s = Math.min(1.6, Math.max(0, aspect - 0.462) * 13); for (const i of [2, 4]) { cams[i].y += s; looks[i].y += s; }
+      cams[3].fromArray(P[3].cam); // framePhone counts on it
     }
     // an open case study takes one side of the screen; he steps to the other
     M.open = THREE.MathUtils.damp(M.open ?? 0, getStage().project >= 0 ? 1 : 0, 3.2, dt);
@@ -96,14 +99,15 @@ function Rig({ isMobile }) {
     // between chapters the camera tracks along the ring with him, a little wider and lower, and the near columns sweep past the lens
     cam.z += away * 2.2; cam.y -= away * 1.5; look.y += away * 0.3;
     // inside a chapter it never stops: a slow arc or a push in, always a function of the scroll alone, so scrolling back plays it backwards
-    const h = (sceneState.hold - 0.5) * (1 - away), { here } = sceneState;
+    const lens = isMobile ? smooth(clamp01(1 - awayFrom(3))) : 0, calm = 1 - lens * 0.8, h = (sceneState.hold - 0.5) * (1 - away) * calm, { here } = sceneState;
     cam.x += h * [0, 1.2, 2.6, 1.6, 0][here]; cam.z -= h * [0, 1.3, 0.6, 1.0, 0][here];
     sceneState.az = sceneState.t * STEP;
     const time = state.clock.elapsedTime, lean = !isMobile ? state.pointer : tilt.current ?? { x: Math.sin(time * 0.32) * 0.7, y: Math.sin(time * 0.23) * 0.5 };
     sceneState.px = THREE.MathUtils.damp(sceneState.px, lean.x, 2.2, dt); sceneState.py = THREE.MathUtils.damp(sceneState.py, lean.y, 2.2, dt);
-    cam.x += sceneState.px * 0.9; cam.y += sceneState.py * 0.4;
+    cam.x += sceneState.px * 0.9 * calm; cam.y += sceneState.py * 0.4 * calm;
     cam.applyAxisAngle(UP, sceneState.az); look.applyAxisAngle(UP, sceneState.az);
     state.camera.position.copy(cam); state.camera.lookAt(look);
+    if (isMobile) { const c = state.camera, w = window.innerWidth; c.zoom = 1 + (phone.zoom - 1) * lens; c.setViewOffset(w, vh, 0, -phone.shift * lens, w, vh); }
     scene.environmentRotation.set(0, sceneState.az, 0); // the soft studio light on him travels with the camera
   }, -2);
   return null;

@@ -113,7 +113,7 @@ function Jason({ isMobile }) {
     // ---- where he is: on the ring at sceneState.t, which the camera shares. Inside a chapter every beat has a spot of its own.
     const W = (R.way ??= { p: new V(), v: new V(), off: new V(), drift: new V(), to: new V(), spot: new V(), face: null, go: 0 });
     const beat = ACTS[here][R.beat[here]], calm = clamp01(1 - awayFrom(here) * 3.2), small = isMobile ? 0.45 : 1;
-    W.spot.set((beat.spot[0] + (here === 3 ? year * 0.35 : 0)) * small, 0, beat.spot[1] * small); if (project >= 0 && here === 2) W.spot.set(-0.6 * small, 0, 0.8);
+    W.spot.set(beat.spot[0] * small, 0, beat.spot[1] * small); if (project >= 0 && here === 2) W.spot.set(-0.6 * small, 0, 0.8);
     W.spot.multiplyScalar(calm / UNIT).applyAxisAngle(AX.y, sceneState.az);
     for (let n = 0; n < 2; n++) { const h = dt / 2; v.copy(W.spot).sub(W.off).multiplyScalar(14).addScaledVector(W.drift, -7.5).clampLength(0, 2.2); W.drift.addScaledVector(v, h); W.off.addScaledVector(W.drift, h); }
     onWay(stands, sceneState.t, W.p); W.v.copy(onWay(stands, sceneState.t + 0.004, W.to)).sub(onWay(stands, sceneState.t - 0.004, v)).multiplyScalar(sceneState.v / 0.008).add(W.drift); W.p.add(W.off);
@@ -224,7 +224,7 @@ function Jason({ isMobile }) {
         const sw = THREE.MathUtils.clamp((R.swing ?? 0) * -sg * 1.35, -0.42, 0.42), el = sw + 0.22 + Math.max(0, sw) * 0.5, k = W.go;
         to.lerp(v.set(sg * 0.085, -0.287 * Math.cos(sw) - 0.2 * Math.cos(el), 0.287 * Math.sin(sw) + 0.2 * Math.sin(el)), k); pole.lerp(v.set(sg * 0.2, -0.2, -1), k); fingers.lerp(v.set(0, -Math.cos(el + 0.1), Math.sin(el + 0.1)), k); palm.lerp(v.set(-sg, 0, -0.1), k);
       }
-      if (s === R.side && pk > 0.002) { const r = tmp.reach; to.lerp(v.copy(r).multiplyScalar(0.44), pk); fingers.normalize().lerp(r, pk); palm.normalize().lerp(told ? v.set(-sg * 0.2, 0.75, 0.6) : v.set(-sg * 0.25, -0.9, 0.35), pk); pole.normalize().lerp(v.set(sg * 0.5, -0.9, -0.2), pk); }
+      if (s === R.side && pk > 0.002) { const r = tmp.reach; to.lerp(v.copy(r).multiplyScalar(told ? 0.37 : 0.44), pk); fingers.normalize().lerp(r, pk); palm.normalize().lerp(told ? v.set(-sg * 0.2, 0.75, 0.6) : v.set(-sg * 0.25, -0.9, 0.35), pk); pole.normalize().lerp(v.set(sg * 0.5, -0.9, -0.2), pk); }
       fingers.normalize(); palm.normalize(); pole.normalize();
       const L1 = restP[F].distanceTo(restP[U]), L2 = restP[H].distanceTo(restP[F]), root = place(C);
       const u0 = restDir[U].clone().applyQuaternion(body), sh = restP[U].clone().sub(restP[C]).applyQuaternion(body).add(root), goal = sh.clone().add(to);

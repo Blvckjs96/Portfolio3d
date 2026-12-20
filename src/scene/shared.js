@@ -110,8 +110,8 @@ export function useCanvasTexture(w, h, paint) {
 export const DISPLAY = '"Funnel Display", system-ui, sans-serif';
 export const MONO = '"Geist Mono", ui-monospace, Menlo, monospace';
 // Shade under the words on a 3D pane: beams cross behind the pane, never through the text.
-export function shade(g, w, h, a = 0.55) {
-  g.save(); g.filter = "blur(26px)"; g.fillStyle = `rgba(3,14,18,${a})`; g.beginPath(); g.roundRect(34, 34, w - 68, h - 68, 60); g.fill(); g.restore();
+export function shade(g, w, h, a = 0.55, rgb = "3,14,18") {
+  g.save(); g.filter = "blur(26px)"; g.fillStyle = `rgba(${rgb},${a})`; g.beginPath(); g.roundRect(34, 34, w - 68, h - 68, 60); g.fill(); g.restore();
 }
 export function wrapText(g, text, x, y, width, line, max = 9) {
   let row = "", n = 0;

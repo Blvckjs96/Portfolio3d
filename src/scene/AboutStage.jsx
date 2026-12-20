@@ -7,8 +7,9 @@ import { NODES, drawIcon } from "../lib/icons";
 import photo from "../assets/about/jason.jpg";
 import { AZ, CORE, MONO, TEAL, TEAL_GLOW, faceUniforms, sceneState, studio, useCanvasTexture, power, weight } from "./shared";
 
-const DESKTOP = { shield: [0.1, 5.4, 12.6], s: 1.12, photo: [4.0, 6.0, 11.4], ps: 1, globe: [4.6, 9.4, 3.2], gs: 2.9 };
-const MOBILE = { shield: [0.3, 6.6, 13], s: 0.78, photo: [-4.0, 9.7, 10.4], ps: 0.9, globe: [2.4, 10, 3.2], gs: 2.9 };
+// the shield stands behind the plane he works in (z = 12): his hands pass in front of it, never through it
+const DESKTOP = { shield: [0.5, 5.3, 10.2], s: 1.29, photo: [4.0, 6.0, 11.4], ps: 1, globe: [4.6, 9.4, 3.2], gs: 2.9 };
+const MOBILE = { shield: [0.63, 6.64, 10.2], s: 0.93, photo: [-4.0, 9.7, 10.4], ps: 0.9, globe: [2.4, 10, 3.2], gs: 2.9 };
 
 // ---- shield: nested outlines of light around a clear glass plate --------------------------------------
 const outline = (k) => {

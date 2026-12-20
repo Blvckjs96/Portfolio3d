@@ -3,9 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/jason.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Jason's Portfolio</title>
-    <link rel="preload" href="/models/tenhun_falling_spaceman_fanart.glb" as="fetch" crossorigin="anonymous" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="preload" href="/fonts/inter-400-600.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/space-grotesk-600.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/jetbrains-mono-500.woff2" as="font" type="font/woff2" crossorigin />
+    <title>Jason Nguyen: full-stack developer building AI that asks before it acts</title>
+    <meta name="description" content="Jason Nguyen is a full-stack developer in Texas building web and desktop apps with AI inside them: retrieval over documents, voice and streaming chat. AI proposes, a person decides, then the software acts." />
+    <meta name="theme-color" content="#101314" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Jason Nguyen: full-stack developer building AI that asks before it acts" />
+    <meta property="og:description" content="Full-stack developer in Texas. AI and RAG applications. Open to hiring conversations and freelance work." />
+    <meta name="twitter:card" content="summary" />
+    <!-- React hoists the glass library's "components" layer to the top of head, so ours is called "site" and ordered here -->
+    <style>@layer theme, base, site, utilities;</style>
   </head>
   <body>
     <div id="root"></div>

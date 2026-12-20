@@ -142,7 +142,7 @@ export default function AboutStage({ isMobile }) {
   const L = isMobile ? MOBILE : DESKTOP;
   const at = useMemo(() => [L.shield, L.photo, L.globe].map((p) => new THREE.Vector3(...p).applyAxisAngle(new THREE.Vector3(0, 1, 0), AZ[1])), [L]);
   const beat = useMemo(() => ({ s: 0 }), []);
-  useFrame(({ clock }) => { beat.s = clock.elapsedTime % 5.4; if (Math.round(sceneState.t) === 1) sceneState.energy = Math.max(0, Math.sin(beat.s * 1.16)) * 0.6; });
+  useFrame(({ clock }) => { beat.s = clock.elapsedTime % 5.4; if (sceneState.here === 1) sceneState.energy = Math.max(0, Math.sin(beat.s * 1.16)) * 0.6; });
   const link = (from) => (u) => { u.head.value = (beat.s - from) / 1.2; u.tint.value.copy(TEAL_GLOW).multiplyScalar(0.8 * weight(1)); };
   return (
     <group>

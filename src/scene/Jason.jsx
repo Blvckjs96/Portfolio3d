@@ -4,9 +4,10 @@ import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { AZ, STAND, STEP, UNIT, clamp01, sceneState, smooth } from "./shared";
-import { ACTS, AT, MORPHS, OPEN, POINTING, RATE, RELAXED, SIDE, SIZE, SUBJECTS, SWIPE, THANKS, clipTime, loadMotion, sample, swipe } from "./acting";
-import { expCard, getStage } from "../lib/stage";
+import { AZ, STAND, STEP, UNIT, awayFrom, clamp01, lap, sceneState, smooth, weight } from "./shared";
+import { ACTS, AT, MORPHS, OPEN, POINTING, RATE, RELAXED, SIZE, SUBJECTS, SWIPE, clipTime, loadMotion, sample, swipe } from "./acting";
+import Visitor from "./Visitor";
+import { expCard, getStage, speech } from "../lib/stage";
 
 const ktx2 = new KTX2Loader().setTranscoderPath("/basis/");
 
@@ -39,9 +40,17 @@ const LOOK = {
 
 // where he belongs at chapter time u: along the ring around the core, in his own metres
 const onWay = (stands, u, out) => {
-  const i = Math.min(stands.length - 2, Math.floor(u)), f = smooth(clamp01(u - i)), A = stands[i].jason, B = stands[i + 1].jason;
-  return out.set(A[0] + (B[0] - A[0]) * f, 0, A[1] + (B[1] - A[1]) * f).applyAxisAngle(AX.y, AZ[i] + STEP * f).divideScalar(UNIT);
+  const t = lap(u), i = Math.floor(t), f = t - i, A = stands[i].jason, B = stands[(i + 1) % stands.length].jason;
+  return out.set(A[0] + (B[0] - A[0]) * f, 0, A[1] + (B[1] - A[1]) * f).applyAxisAngle(AX.y, STEP * t).divideScalar(UNIT);
 };
+// the shirt as an ellipse around the spine, in metres: an arm goes round it, never through it. How far outside a point must move.
+const SHIRT = { x: 0.208, z: 0.178, hem: 0.82, top: 1.34 };
+const clear = (p, r, out) => {
+  const a = SHIRT.x + r, b = SHIRT.z + r, k = Math.hypot(p.x / a, p.z / b), fade = clamp01((SHIRT.top - p.y) / 0.08) * clamp01((p.y - SHIRT.hem) / 0.06);
+  return k >= 1 || k < 1e-4 || !fade ? 0 : out.set(p.x, 0, p.z).multiplyScalar((1 / k - 1) * fade).length();
+};
+// a shoe that rolls: up on its toe behind him (pitch > 0), down on its heel in front (pitch < 0). Where that puts the ankle, forward and up
+const rollOf = (a) => { const h = 0.102, z = a > 0 ? -0.2 : 0.065; return [z * Math.cos(a) + h * Math.sin(a) - z, -z * Math.sin(a) + h * Math.cos(a) - h]; };
 const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 const signed = (a, b, axis) => Math.atan2(a.clone().cross(b).dot(axis), a.dot(b));
 
@@ -91,29 +100,27 @@ function Jason({ isMobile }) {
     loadMotion().then((m) => (R.motion = m), () => {}); // without the clips he still acts, only with fewer beats
   }, [scene]);
 
-  const tmp = useMemo(() => ({ q0: new Q(), q: new Q(), v: new V(), v2: new V(), v3: new V(), v4: new V(), p: new V(), look: new V(), d: new V(), reach: new V(0.8, 0.1, 0.5), arm: { L: [0, 1, 2, 3].map(() => new V()), R: [0, 1, 2, 3].map(() => new V()) } }), []);
+  const tmp = useMemo(() => ({ q0: new Q(), q: new Q(), v: new V(), v2: new V(), v3: new V(), v4: new V(), p: new V(), un: new Q(), push: new V(), e: new V(), o: new V(), look: new V(), d: new V(), reach: new V(0.8, 0.1, 0.5), arm: { L: [0, 1, 2, 3].map(() => new V()), R: [0, 1, 2, 3].map(() => new V()) } }), []);
 
   useFrame((state, step) => {
     const R = rig.current;
     if (!R) return;
     const { bones, restQ, restP, restDir, cur, pos, morphs, v: pose, want, gaze: G } = R;
     const dt = Math.min(step, 0.1), t = state.clock.elapsedTime, { project, year, sent = 0 } = getStage();
-    const { q, v, v2, v3, v4, p, look, d } = tmp, near = (i) => Math.abs(sceneState.t - i) < 0.5, position = group.current.position, scale = UNIT;
-    const ci = Math.min(3, Math.floor(sceneState.t)), cf = smooth(clamp01(sceneState.t - ci)), here = Math.round(sceneState.t), stands = STAND[isMobile ? "mobile" : "desktop"];
+    const { q, v, v2, v3, v4, p, look, d } = tmp, near = (i) => sceneState.here === i, position = group.current.position, scale = UNIT;
+    const ci = Math.floor(sceneState.t) % ACTS.length, cf = smooth(sceneState.t % 1), { here } = sceneState, stands = STAND[isMobile ? "mobile" : "desktop"];
 
-    // ---- where he is. He follows the page along the ring at the pace of a person, so he can fall behind and walk after it;
-    // inside a chapter every beat has a spot of its own. Where he ends up depends on the page alone, in both directions.
-    const W = (R.way ??= { u: sceneState.t, p: onWay(stands, sceneState.t, new V()), v: new V(), to: new V(), spot: new V(), face: null, go: 0 });
-    const gap = sceneState.t - W.u, pace = (1.55 + 2.4 * clamp01((Math.abs(gap) - 0.25) * 1.4)) / (STEP * 2.95);
-    W.u += THREE.MathUtils.clamp(gap, -pace * dt, pace * dt);
-    const beat = ACTS[here][R.beat[here]], calm = clamp01(1 - Math.abs(sceneState.t - here) * 3.2), small = isMobile ? 0.45 : 1;
+    // ---- where he is: on the ring at sceneState.t, which the camera shares. Inside a chapter every beat has a spot of its own.
+    const W = (R.way ??= { p: new V(), v: new V(), off: new V(), drift: new V(), to: new V(), spot: new V(), face: null, go: 0 });
+    const beat = ACTS[here][R.beat[here]], calm = clamp01(1 - awayFrom(here) * 3.2), small = isMobile ? 0.45 : 1;
     W.spot.set((beat.spot[0] + (here === 3 ? year * 0.35 : 0)) * small, 0, beat.spot[1] * small); if (project >= 0 && here === 2) W.spot.set(-0.6 * small, 0, 0.8);
-    W.spot.multiplyScalar(calm / UNIT).applyAxisAngle(AX.y, sceneState.az); onWay(stands, W.u, W.to).add(W.spot);
-    for (let n = 0; n < 2; n++) { const h = dt / 2; v.copy(W.to).sub(W.p).multiplyScalar(14).addScaledVector(W.v, -7.5).clampLength(0, 7); W.v.addScaledVector(v, h); W.p.addScaledVector(W.v, h); }
-    const speed = Math.hypot(W.v.x, W.v.z); W.go = damp(W.go, smooth(clamp01((speed - 0.22) / 0.5)), 7, dt);
+    W.spot.multiplyScalar(calm / UNIT).applyAxisAngle(AX.y, sceneState.az);
+    for (let n = 0; n < 2; n++) { const h = dt / 2; v.copy(W.spot).sub(W.off).multiplyScalar(14).addScaledVector(W.drift, -7.5).clampLength(0, 2.2); W.drift.addScaledVector(v, h); W.off.addScaledVector(W.drift, h); }
+    onWay(stands, sceneState.t, W.p); W.v.copy(onWay(stands, sceneState.t + 0.004, W.to)).sub(onWay(stands, sceneState.t - 0.004, v)).multiplyScalar(sceneState.v / 0.008).add(W.drift); W.p.add(W.off);
+    const speed = Math.hypot(W.v.x, W.v.z); W.walk = sceneState.going; W.go = damp(W.go, W.walk ? smooth(clamp01((speed - 0.15) / 0.5)) : 0, 9, dt);
     const [cx, , cz] = stands[here].cam, lens = v.set(cx, 0, cz).applyAxisAngle(AX.y, AZ[here]).divideScalar(UNIT), ahead = Math.atan2(lens.x - W.p.x, lens.z - W.p.z) + beat.turn * calm;
     const want_ = W.go > 0.02 ? ahead + turnTo(ahead, Math.atan2(W.v.x, W.v.z)) * W.go : ahead;
-    W.face ??= want_; W.face += turnTo(W.face, want_) * (1 - Math.exp(-5.5 * dt)); const face = W.face;
+    W.face ??= want_; W.face += turnTo(W.face, want_) * (1 - Math.exp(-7 * dt)); const face = W.face;
     group.current.position.set(W.p.x * UNIT, 0, W.p.z * UNIT); group.current.rotation.y = face; sceneState.jason.copy(group.current.position);
     group.current.updateWorldMatrix(true, false); scene.updateWorldMatrix(false, false);
 
@@ -126,44 +133,40 @@ function Jason({ isMobile }) {
     const place = (name) => { const par = PARENT[name]; return pos[name].copy(restP[name]).sub(restP[par]).applyQuaternion(turned(par)).add(pos[par]); };
     pos.hips.copy(restP.hips);
 
-    // ---- the server has the message: the checkpoint turns amber, he nods and gives the visitor his hand -----------------
+    // ---- the server has the message: the checkpoint turns amber and they shake on it ------------------------------------
     if (sceneState.approve >= 0) { sceneState.approve += dt / 4.2; if (sceneState.approve > 1) sceneState.approve = -1; }
-    if (sent !== R.sent) { if (R.sent !== undefined || sent) sceneState.approve = 0; R.sent = sent; }
-    const a = sceneState.approve;
-    const nod = a > 0.16 && a < 0.5 ? Math.sin(((a - 0.16) / 0.34) * Math.PI * 2) * 0.7 : 0;
-    sceneState.flash = a >= 0 ? Math.sin(Math.min(1, a) * Math.PI) : 0;
-    R.yes = damp(R.yes, here === 4 && a >= 0 && a < 0.9 ? 1 : 0, 5, dt);
+    const agreed = sent !== R.sent && (R.sent !== undefined || sent); R.sent = sent; if (agreed) { sceneState.approve = 0; R.agreed = t; }
+    sceneState.flash = sceneState.approve >= 0 ? Math.sin(Math.min(1, sceneState.approve) * Math.PI) : 0;
     // another year was picked, or the boxes are being pulled: his hand draws them along
     if (year !== R.year) { if (R.year !== undefined) { R.pull.at = t; R.pull.dir = Math.sign(year - R.year); } R.year = year; }
     const ps = (t - R.pull.at) / 1.05, drag = expCard.drag, pulled = here !== 3 ? 0 : drag ? 1 : ps < 1 ? smooth(clamp01(Math.min(ps * 7, (1 - ps) * 4))) : 0;
     R.pulled = damp(R.pulled ?? 0, pulled, drag ? 8 : 16, dt); R.pullX = damp(R.pullX ?? 0, drag ? THREE.MathUtils.clamp(drag, -1, 1) : R.pull.dir * Math.cos(smooth(clamp01((ps - 0.16) / 0.6)) * Math.PI), 14, dt);
 
     // ---- which beat of the chapter he is in; a new chapter starts at its first one ---------------------------
-    const M = R.motion, TIRED = ACTS[3].length - 1;
+    const M = R.motion;
     const play = (i, n) => {
       R.beat[i] = n; R.since[i] = t; R.eased = 0;
       const { clip, time: [lo, hi] } = ACTS[i][n];
       R.until = t + (clip ? (M ? clipTime(M, clip) - 0.5 : 0) : lo + Math.random() * (hi - lo));
     };
-    if (here !== R.chapter) { R.chapter = here; R.restAt = Math.max(R.restAt ?? 0, t + 3); play(here, here ? 0 : 1); }
+    if (here !== R.chapter) { R.chapter = here; play(here, here ? 0 : 1); }
     else if (!R.on && M) { R.on = true; play(here, 0); }
-    else if (t > R.until) { const n = ACTS[here].length - (here === 3 ? 1 : 0), next = (R.beat[here] + 1) % n; play(here, !here && !next && Math.random() < 0.6 ? 1 : next); } // he greets once, now and then again
-    // half way down the years the work wears him out for a moment, then he straightens up
-    if (here === 3 && M && t - R.pull.at > 6 && sceneState.hold > 0.42 && sceneState.hold < 0.75 && t > R.restAt) { R.restAt = t + 25; play(3, TIRED); }
+    else if (agreed && here === 4) play(4, 0);
+    else if (W.walk) { R.since[here] += dt; R.until += dt; } // a gesture begins once he has arrived
+    else if (t > R.until) { const next = (R.beat[here] + 1) % ACTS[here].length; play(here, !next && (here === 4 || (!here && Math.random() < 0.6)) ? 1 : next); } // he greets once, now and then again; he shakes hands once
     const read = (i, out) => {
       const P = ACTS[i][R.beat[i]], at = t - R.since[i];
       out.set(P.v);
-      if (M) { if (P.clip) sample(M, P.clip, at, out); else sample(M, P.body ?? "relax", t * 0.9, out, { arms: false, body: 0.85, loop: true }); }
+      if (M) sample(M, P.clip ?? "relax", P.clip ? at : t * 0.9, out, { arms: !!P.clip, body: 0.22, loop: !P.clip }); // only a breath of the recording: he stands straight
       P.live?.(out, t, M && P.clip ? at / clipTime(M, P.clip) : 0, at);
       return out;
     };
-    const A = read(ci, R.a), B = read(ci + 1, R.b);
+    const A = read(ci, R.a), B = read((ci + 1) % ACTS.length, R.b);
     for (let i = 0; i < SIZE; i++) want[i] = A[i] + (B[i] - A[i]) * cf;
-    if (R.yes > 0.001) for (let i = 0; i < AT.body; i++) want[i] += (THANKS[i] - want[i]) * smooth(clamp01(R.yes));
     if (R.pulled > 0.002) { const S = swipe(R.pullX); for (let i = 0; i < 12; i++) want[i] += (S[i] - want[i]) * R.pulled; for (let i = AT.handL; i < AT.handL + 21; i++) want[i] += (SWIPE[i] - want[i]) * R.pulled; for (let i = AT.face; i < AT.head; i++) want[i] += (SWIPE[i] - want[i]) * R.pulled * 0.7; }
     // a beat starts from wherever the last one left him and carries the difference off, so nothing ever snaps
     if (!R.eased) for (let i = 0; i < SIZE; i++) R.off[i] = pose[i] - want[i];
-    R.eased = Math.min(1, R.eased + dt / 0.95); const left = 1 - smooth(R.eased);
+    R.eased = Math.min(1, R.eased + dt / 0.62); const left = 1 - smooth(R.eased) - 0.05 * Math.sin(R.eased * Math.PI) ** 2 * R.eased; // quick, a touch past, settled
     for (let i = 0; i < SIZE; i++) pose[i] = damp(pose[i], want[i] + R.off[i] * left, RATE[i], dt);
 
     // ---- attention: what was chosen, what the pointer does, otherwise whatever matters in this chapter --------
@@ -172,7 +175,7 @@ function Jason({ isMobile }) {
     if (Math.hypot(state.pointer.x - G.mx, state.pointer.y - G.my) > 0.03) { G.mx = state.pointer.x; G.my = state.pointer.y; G.moved = t; }
     if (t > G.until) { G.until = t + 1.3 + Math.random() * 2.6; G.i = Math.floor(Math.random() * 12); G.jx = (Math.random() - 0.5) * 0.07; G.jy = (Math.random() - 0.5) * 0.05; }
     const S = SUBJECTS[here];
-    if (aim && (project >= 0 || t - R.pull.at < 2.6)) look.copy(aim); else if (here === 3 && t - (G.follow ?? -9) < 0.3) look.copy(sceneState.point); else if (W.go > 0.6) look.copy(G.i % 3 ? v.copy(W.v).normalize().multiplyScalar(20).add(position).setY(5.5) : state.camera.position); else if (R.yes > 0.3 || (!here && !R.beat[0]) || ACTS[here][R.beat[here]].clip === "talk") look.copy(state.camera.position);
+    if (aim && (project >= 0 || t - R.pull.at < 2.6)) look.copy(aim); else if (here === 3 && t - (G.follow ?? -9) < 0.3) look.copy(sceneState.point); else if (W.go > 0.6) look.copy(G.i % 3 ? v.copy(W.v).normalize().multiplyScalar(20).add(position).setY(5.5) : state.camera.position); else if (beat.eye) look.copy(state.camera.position);
     else if (sceneState.focus) look.copy(sceneState.focus);
     else if (t - G.moved < 1.6) look.set(G.mx, G.my, 0.5).unproject(state.camera).sub(state.camera.position).normalize().multiplyScalar(9).add(state.camera.position);
     else if (G.i % 4 === 3) look.copy(state.camera.position);
@@ -185,16 +188,16 @@ function Jason({ isMobile }) {
     G.hy = damp(G.hy, yaw, 3.4, dt); G.hp = damp(G.hp, pitch, 3.4, dt);                                                // the head follows
 
     // ---- spine: breath, the lean of the pose, weight moving from leg to leg --------------------------------------
-    const breath = pose[AT.breath], [lx, ly, lz] = [pose[AT.lean] + W.go * 0.045, pose[AT.lean + 1] + (R.swing ?? 0) * -0.35, pose[AT.lean + 2]];
+    const breath = pose[AT.breath], [lx, ly, lz] = [pose[AT.lean] + W.go * 0.03 - 0.035, pose[AT.lean + 1] + (R.swing ?? 0) * -0.4, pose[AT.lean + 2]];
     R.breath += dt * (1.15 + breath * 0.4);
     const inh = Math.sin(R.breath - 0.5 * Math.sin(R.breath)), shift = Math.sin(t * 0.31) * 0.6 + Math.sin(t * 0.53 + 2) * 0.4;
     const bend = (i, k = 1, ky = k) => { v.fromArray(pose, AT.body + i * 3); v.x *= k; v.y *= ky; v.z *= k; const w = v.length(); return w > 1e-5 ? new Q().setFromAxisAngle(v.divideScalar(w), w) : new Q(); };
-    const hips = bend(0), low = hips.clone().multiply(bend(1)), high = low.clone().multiply(bend(2)), nape = high.clone().multiply(bend(3, 0.6, 0.3)), top = nape.clone().multiply(bend(4, 0.6, 0.3));
+    const hips = rot("y", (R.swing ?? 0) * 0.3).multiply(bend(0)), low = hips.clone().multiply(bend(1)), high = low.clone().multiply(bend(2)), nape = high.clone().multiply(bend(3, 0.6, 0.3)), top = nape.clone().multiply(bend(4, 0.6, 0.3));
     drive("hips", hips.clone().multiply(restQ.hips)); place("spine");
     drive("spine", rot("z", lz + shift * 0.012).multiply(rot("y", ly * 0.5 + G.hy * 0.08)).multiply(rot("x", lx * 0.6 - inh * 0.006 * breath)).multiply(low).multiply(restQ.spine)); place("chest");
     drive("chest", rot("z", lz * 1.2 - shift * 0.008).multiply(rot("y", ly + G.hy * 0.2)).multiply(rot("x", lx - inh * 0.022 * breath)).multiply(high).multiply(restQ.chest)); place("neck");
     // the head looks where he looks: of the body under it only a part comes through
-    const still = (b, k) => b.slerp(tmp.q0, k), hx = -G.hp * 0.72 - pose[AT.head] + nod * 0.22, hz = pose[AT.head + 1] + Math.sin(t * 0.47) * 0.015;
+    const still = (b, k) => b.slerp(tmp.q0, k), hx = -G.hp * 0.72 - pose[AT.head] + 0.03, hz = pose[AT.head + 1] + Math.sin(t * 0.47) * 0.015;
     drive("neck", rot("y", G.hy * 0.45).multiply(rot("z", hz * 0.4)).multiply(rot("x", lx * 0.6 + hx * 0.4)).multiply(still(nape, 0.35)).multiply(restQ.neck)); place("head");
     drive("head", rot("y", G.hy * 0.8).multiply(rot("z", hz)).multiply(rot("x", hx + inh * 0.006)).multiply(still(top, 0.5)).multiply(restQ.head));
 
@@ -216,8 +219,11 @@ function Jason({ isMobile }) {
     const body = turned("chest");
     const arm = (s) => {
       const U = "upperArm" + s, F = "forearm" + s, H = "hand" + s, C = "clav" + s, sg = s === "L" ? 1 : -1, [to, pole, fingers, palm] = arms[s];
-      [to, pole, fingers, palm].forEach((o, i) => { o.fromArray(pose, AT[s] + i * 3); if (W.go > 0.01 && pulled < 0.5) o.lerp(v.fromArray(SIDE[s][i]), W.go * 0.92); });
-      if (W.go > 0.01) { const sw = (R.swing ?? 0) * -sg * W.go; to.z += sw * 0.62; to.y += Math.abs(sw) * 0.14; fingers.z += sw * 1.1; }   // arms swing against the legs
+      [to, pole, fingers, palm].forEach((o, i) => o.fromArray(pose, AT[s] + i * 3));
+      if (W.go > 0.01 && pulled < 0.5) { // walking: the arm swings from the shoulder against the legs, the elbow gives on the way forward
+        const sw = THREE.MathUtils.clamp((R.swing ?? 0) * -sg * 1.35, -0.42, 0.42), el = sw + 0.22 + Math.max(0, sw) * 0.5, k = W.go;
+        to.lerp(v.set(sg * 0.085, -0.287 * Math.cos(sw) - 0.2 * Math.cos(el), 0.287 * Math.sin(sw) + 0.2 * Math.sin(el)), k); pole.lerp(v.set(sg * 0.2, -0.2, -1), k); fingers.lerp(v.set(0, -Math.cos(el + 0.1), Math.sin(el + 0.1)), k); palm.lerp(v.set(-sg, 0, -0.1), k);
+      }
       if (s === R.side && pk > 0.002) { const r = tmp.reach; to.lerp(v.copy(r).multiplyScalar(0.44), pk); fingers.normalize().lerp(r, pk); palm.normalize().lerp(told ? v.set(-sg * 0.2, 0.75, 0.6) : v.set(-sg * 0.25, -0.9, 0.35), pk); pole.normalize().lerp(v.set(sg * 0.5, -0.9, -0.2), pk); }
       fingers.normalize(); palm.normalize(); pole.normalize();
       const L1 = restP[F].distanceTo(restP[U]), L2 = restP[H].distanceTo(restP[F]), root = place(C);
@@ -238,6 +244,17 @@ function Jason({ isMobile }) {
       drive(C, clav.clone().multiply(restQ[C]));
       v.copy(restP[U]).sub(restP[C]).applyQuaternion(clav).add(root);      // where the collarbone leaves the shoulder
       solve(v);
+      const un = tmp.un.copy(body).invert();
+      for (let n = 0; n < 5; n++) { // keep the forearm and the hand outside the shirt
+        let worst = 0, at = 0; tmp.push.set(0, 0, 0);
+        for (const k of [0.3, 0.6, 1, 1.5]) {
+          const e = tmp.e.copy(v3).lerp(v4, Math.min(1, k)); if (k > 1) e.addScaledVector(fingers, 0.09);
+          const deep = clear(e.sub(pos.chest).applyQuaternion(un).add(restP.chest), k > 1 ? 0.022 : 0.05, tmp.o); if (deep > worst) { worst = deep; at = k; tmp.push.copy(tmp.o); }
+        }
+        if (worst < 0.002) break;
+        tmp.push.applyQuaternion(body); goal.addScaledVector(tmp.push, at < 1 ? 1.1 : 1); if (at < 1) pole.addScaledVector(tmp.push, 5).normalize();
+        solve(v);
+      }
       const u = v3.clone().sub(v).normalize(), f = v4.clone().sub(v3).normalize(), bend = u.angleTo(f);
       const swing = new Q().setFromUnitVectors(u0, u).multiply(body);
       drive(U, swing.clone().multiply(restQ[U]));
@@ -249,9 +266,11 @@ function Jason({ isMobile }) {
       drive(F, fore.clone().multiply(restQ[F]));
       // a wrist bends 60 degrees at most: beyond that the hand follows the forearm
       const off = f.angleTo(fingers); if (off > 1.05) fingers.lerp(f, 1 - 1.05 / off).normalize();
+      if (s === "R") (R.palmR ??= new V()).copy(palm).addScaledVector(fingers, -palm.dot(fingers)).normalize();
       const restPalm = new V(-sg, 0, 0);
       const twist = signed(restPalm.clone().applyQuaternion(fore).projectOnPlane(f).normalize(), palm.clone().projectOnPlane(f).normalize(), f);
       [["twistA", 0.45], ["twistB", 0.88]].forEach(([n, w]) => drive(n + s, new Q().setFromAxisAngle(f, twist * w).multiply(fore).multiply(restQ[n + s])));
+      pos[H].copy(v4);
       drive(H, basis(fingers, palm).multiply(basis(restDir[H], restPalm).invert()).multiply(restQ[H]));
       morph["raise" + s] = smooth(clamp01((restDir[U].angleTo(u) - 0.436) / 1.309));
       morph["bend" + s] = smooth(clamp01(bend / 1.745));
@@ -265,46 +284,81 @@ function Jason({ isMobile }) {
       b.quaternion.multiply(rot("x", g(j) * RAD));
     });
 
-    // ---- legs: a foot stays where it was put down until the body has moved on, then it takes a step ------------------------
-    // On the move each foot lands ahead of him by as much as he will travel over it, so the standing foot never slides.
-    const gx = W.p.x, gz = W.p.z, beatFor = THREE.MathUtils.clamp(0.40 - speed * 0.055, 0.2, 0.4), lead = W.go * beatFor * 0.62;
-    const home = (s) => { const r = restP["foot" + s]; return v.set(r.x * (1.12 - W.go * 0.5), 0, r.z + (s === "L" ? 0.02 : -0.02) * (1 - W.go)).applyAxisAngle(AX.y, face).add(v2.set(gx, 0, gz)); };
-    R.feet ??= Object.fromEntries(["L", "R"].map((s) => { const h = home(s).clone(); return [s, { x: h.x, z: h.z, yaw: face, k: 1 }]; }));
-    const { L: FL, R: FR } = R.feet, err = (s, f) => { const h = home(s); return Math.hypot(h.x - f.x, h.z - f.z) + Math.abs(face - f.yaw) * 0.11; };
-    if (FL.k >= 1 && FR.k >= 1) {
-      const el = err("L", FL), er = err("R", FR), behind = (f) => (gx - f.x) * W.v.x + (gz - f.z) * W.v.z, s = W.go > 0.3 ? (behind(FL) > behind(FR) ? "L" : "R") : el > er ? "L" : "R", e = s === "L" ? el : er;
-      if (W.go > 0.3 ? behind(R.feet[s]) / speed > speed * beatFor * 0.36 : e > 0.055) { const f = R.feet[s]; Object.assign(f, { k: 0, x0: f.x, z0: f.z, y0: f.yaw, for: W.go > 0.3 ? beatFor : THREE.MathUtils.clamp(0.38 - e * 0.4, 0.2, 0.36), high: Math.min(0.085, 0.025 + e * 0.22) }); }
-    }
-    { const c = Math.cos(face), n = Math.sin(face), z = (f) => (f.x - gx) * n + (f.z - gz) * c; R.swing = damp(R.swing ?? 0, THREE.MathUtils.clamp(z(FL) - z(FR), -0.5, 0.5) * W.go, 12, dt); }
-    const stride = Math.hypot(FL.x - FR.x, FL.z - FR.z), drop = 0.012 + Math.max(0, stride - 0.24) * 0.16;
-    const sway = (shift * 0.014 + (FL.k < 1 ? -0.016 : 0) + (FR.k < 1 ? 0.016 : 0));
-    R.sway = damp(R.sway ?? 0, sway, 5, dt); R.drop = damp(R.drop ?? drop, drop, 8, dt);
-    scene.position.set(R.sway + pose[AT.body + 15], -R.drop + pose[AT.body + 16] + inh * 0.0015, pose[AT.body + 17]);
-    for (const s of "LR") {
-      const f = R.feet[s], U = "thigh" + s, K = "shin" + s, F = "foot" + s; let high = 0, roll = 0;
+    // ---- legs. Standing, a foot stays where it was put down until the body has moved on, then it takes a step.
+    // Walking, one clock drives both: 60% of a stride on the ground, heel first, off the toe, then through the air to where he will be.
+    const gx = W.p.x, gz = W.p.z, on = W.walk && speed > 0.12, stride = 2 * THREE.MathUtils.clamp(0.27 + speed * 0.19, 0.3, 0.6), T = 0.6;
+    const home = (s) => { const r = restP["foot" + s]; return v.set(r.x * (1.02 - W.go * 0.45), 0, r.z).applyAxisAngle(AX.y, face).add(v2.set(gx, 0, gz)); };
+    R.feet ??= Object.fromEntries(["L", "R"].map((s) => { const h = home(s).clone(); return [s, { x: h.x, z: h.z, yaw: face, k: 1, for: 0.3, high: 0.03, roll: 0 }]; }));
+    const { L: FL, R: FR } = R.feet, err = (s, f) => { const h = home(s); return Math.hypot(h.x - f.x, h.z - f.z) + Math.abs(turnTo(f.yaw, face)) * 0.12; };
+    const lift = (f, time, high) => Object.assign(f, { k: 0, x0: f.x, z0: f.z, y0: f.yaw, for: time, high });
+    if (on) {
+      const back = (f) => ((gx - f.x) * W.v.x + (gz - f.z) * W.v.z) / speed;
+      if (!R.on_) R.phase = FL.k < 1 || (FR.k >= 1 && back(FL) >= back(FR)) ? T : T - 0.5; // the foot further behind goes first
+      const left = R.phase >= 0.5, stand = left ? FR : FL, at = R.phase - (left ? 0.5 : 0); // the one that carries him must not be left behind: the clock catches up with it
+      R.phase = (R.phase + (speed / stride) * dt + Math.min(0.12, Math.max(0, stand.k < 1 ? 0 : back(stand) / stride + 0.22 - at) * 14 * dt)) % 1;
+    } else if (R.on_) { for (const f of [FL, FR]) if (f.k < 1) lift(f, 0.24, 0.02); }
+    else if (FL.k >= 1 && FR.k >= 1) { const el = err("L", FL), er = err("R", FR), s = el > er ? "L" : "R", e = Math.max(el, er); if (e > 0.07) lift(R.feet[s], THREE.MathUtils.clamp(0.40 - e * 0.3, 0.26, 0.38), Math.min(0.06, 0.025 + e * 0.12)); }
+    R.on_ = on;
+    const sway = W.go * ((FL.k < 1 ? -0.022 : 0) + (FR.k < 1 ? 0.022 : 0)) + (1 - W.go) * (shift * 0.006 + (FL.k < 1 ? -0.014 : 0) + (FR.k < 1 ? 0.014 : 0));
+    R.sway = damp(R.sway ?? 0, sway, 8, dt);
+    const legs = ["L", "R"].map((s) => {
+      const f = R.feet[s], sg = s === "L" ? 1 : -1; let roll = 0, high = 0;
+      if (on) {
+        const at = (R.phase + (s === "L" ? 0 : 0.5)) % 1;
+        if (at >= T) {
+          if (f.k >= 1) lift(f, 0, 0); f.k = Math.max(f.k, Math.min(0.999, (at - T) / (1 - T)));
+          roll = f.k < 0.1 ? 0.55 : 0.55 - 0.83 * smooth((f.k - 0.1) / 0.9); high = Math.sin(f.k * Math.PI) * 0.035;
+        } else { f.k = 1; roll = at < 0.09 ? -0.28 * (1 - at / 0.09) : at > 0.34 ? 0.55 * smooth((at - 0.34) / (T - 0.34)) : 0; }
+        roll *= W.go;
+      } else if (f.k < 1) { f.k = Math.min(1, f.k + dt / f.for); high = Math.sin(f.k * Math.PI) * f.high; roll = Math.sin(f.k * Math.PI * 2) * 0.16; }
       if (f.k < 1) {
-        f.k = Math.min(1, f.k + dt / f.for); const e = smooth(f.k), h = home(s); h.x += W.v.x * lead; h.z += W.v.z * lead;
-        f.x = f.x0 + (h.x - f.x0) * e; f.z = f.z0 + (h.z - f.z0) * e; f.yaw = f.y0 + (face - f.y0) * e; high = Math.sin(f.k * Math.PI) * f.high; roll = Math.sin(f.k * Math.PI * 2) * 0.28;
-      } else if (W.go > 0.05) { const back = -((f.x - gx) * Math.sin(face) + (f.z - gz) * Math.cos(face)) - 0.10; if (back > 0) { roll = Math.min(0.6, back * 3) * W.go; high = roll * 0.07; } } // the heel comes up before the foot leaves
-      const hip = place(U), L1 = restP[K].distanceTo(restP[U]), L2 = restP[F].distanceTo(restP[K]);
-      const goal = new V(f.x - gx, 0, f.z - gz).applyAxisAngle(AX.y, -face); goal.y = restP[F].y + high; goal.sub(scene.position);
-      d.copy(goal).sub(hip); const dist = Math.min((L1 + L2) * 0.9995, d.length()), along = (L1 * L1 - L2 * L2 + dist * dist) / (2 * dist); d.normalize();
-      v2.set(Math.sin(f.yaw - face), 0, Math.cos(f.yaw - face)); v2.addScaledVector(d, -v2.dot(d)).normalize();
+        const e = smooth(f.k), h = home(s), ahead = on ? (1 - f.k) * (1 - T) * stride / speed + (0.22 * stride) / speed : (1 - f.k) * f.for;
+        h.x += W.v.x * ahead; h.z += W.v.z * ahead; f.x = f.x0 + (h.x - f.x0) * e; f.z = f.z0 + (h.z - f.z0) * e; f.yaw = f.y0 + turnTo(f.y0, face) * e;
+      }
+      f.roll = on ? roll : damp(f.roll, roll, 22, dt);
+      const [dz, dy] = rollOf(f.roll), way = turnTo(face, f.yaw) + sg * 0.13 * (1 - W.go);
+      const goal = new V(f.x - gx, 0, f.z - gz).applyAxisAngle(AX.y, -face); goal.x += Math.sin(way) * dz; goal.z += Math.cos(way) * dz; goal.y = restP["foot" + s].y + high + dy;
+      return { s, f, goal, way, hip: place("thigh" + s), L1: restP["shin" + s].distanceTo(restP["thigh" + s]), L2: restP["foot" + s].distanceTo(restP["shin" + s]) };
+    });
+    { const z = (l) => l.goal.z, a = THREE.MathUtils.clamp(z(legs[0]) - z(legs[1]), -0.6, 0.6); R.swing = damp(R.swing ?? 0, a * W.go * 0.8, 18, dt); }
+    // he carries himself tall: the hips are as high as the standing leg lets them be
+    const px = R.sway + pose[AT.body + 15] * 0.3, pz = 0.012, tall = (k) => Math.min(...legs.map(({ f, goal, hip, L1, L2 }) => (f.k < 1 ? 9 : goal.y + Math.sqrt(Math.max(0.01, ((L1 + L2) * k) ** 2 - (goal.x - px - hip.x) ** 2 - (goal.z - pz - hip.z) ** 2)) - hip.y)));
+    const want_y = tall(0.9945); if (want_y < 5) R.rise = Math.min(damp(R.rise ?? want_y, want_y, 15, dt), tall(0.9995));
+    scene.position.set(px, R.rise ?? 0, pz);
+    for (const { s, f, goal, way, hip, L1, L2 } of legs) {
+      const U = "thigh" + s, K = "shin" + s, F = "foot" + s; goal.sub(scene.position);
+      d.copy(goal).sub(hip); const dist = Math.min((L1 + L2) * 0.9997, d.length()), along = (L1 * L1 - L2 * L2 + dist * dist) / (2 * dist); d.normalize();
+      v2.set(Math.sin(way), 0, Math.cos(way)); v2.addScaledVector(d, -v2.dot(d)).normalize();
       v3.copy(hip).addScaledVector(d, along).addScaledVector(v2, Math.sqrt(Math.max(0, L1 * L1 - along * along)));
       const th = new Q().setFromUnitVectors(restDir[U], v.copy(v3).sub(hip).normalize()); drive(U, th.multiply(restQ[U])); place(K);
       const si = new Q().setFromUnitVectors(restDir[K], v.copy(hip).addScaledVector(d, dist).sub(v3).normalize()); drive(K, si.multiply(restQ[K]));
-      drive(F, rot("y", f.yaw - face).multiply(rot("x", roll)).multiply(restQ[F]));
+      drive(F, rot("y", way).multiply(rot("x", f.roll)).multiply(restQ[F]));
     }
     morphs.forEach((o) => Object.entries(o.morphTargetDictionary).forEach(([n, i]) => (o.morphTargetInfluences[i] = morph[n] ?? 0)));
     scene.updateMatrixWorld(true);
+
+    // what he says with it, over his head
+    R.now = t;
+    if (speech.el) {
+      const since = t - R.since[4], n = R.beat[4], done = R.agreed !== undefined && t - R.agreed < 9;
+      const text = n === 0 ? (done ? "It's a deal. I'll read it myself." : "Good to meet you.") : done ? "I'll reply by email." : n === 1 ? "Tell me your idea." : "";
+      const show = here === 4 && !W.walk && text && since > 0.35 ? clamp01(weight(4) * 4 - 3) : 0;
+      R.say = damp(R.say ?? 0, show && text === speech.el.textContent ? 1 : 0, 9, dt); if (text && R.say < 0.03) speech.el.textContent = text;
+      const size = state.size; v.copy(pos.head).add(scene.position); v.y += 0.40; group.current.localToWorld(v).project(state.camera);
+      speech.el.style.opacity = R.say; speech.el.style.visibility = R.say > 0.01 ? "visible" : "hidden";
+      speech.el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height + (1 - R.say) * 8}px) translate(-50%, -100%)`;
+    }
 
     const at = { L: sceneState.handL, R: sceneState.handR };
     for (const s of "LR") { bones["mid1" + s].getWorldPosition(at[s]); v.copy(arms[s][3]).applyAxisAngle(AX.y, face).multiplyScalar(0.085 * scale); at[s].add(v); }
   });
 
+  // seconds into the handshake, -1 when there is none
+  const shaking = () => { const R = rig.current, i = sceneState.here; return R?.way && !R.way.walk && i === R.chapter && ACTS[i][R.beat[i]].shake ? R.now - R.since[i] : -1; };
   return (
     <group ref={group} scale={UNIT}>
       <primitive object={scene} />
+      <Visitor scene={scene} rig={rig} clockOf={shaking} />
     </group>
   );
 }

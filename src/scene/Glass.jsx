@@ -1,8 +1,8 @@
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
-import { TEAL, glow, sceneState, studio } from "./shared";
+import { TEAL, awayFrom, glow, studio } from "./shared";
 
 // Rim, bevel and sheen of a slab, drawn from its own rounded-rectangle distance. It only adds light.
 // flash turns the rim amber: the moment a person decides.
@@ -27,7 +27,13 @@ const FACE = {
 // seen from across the hall that is invisible, and a bent copy of whoever stands in front of it is not.
 export function Slab({ w, h, depth = 0.14, uniforms, chapter, children }) {
   const body = useRef();
-  useFrame(() => { body.current.visible = Math.abs(sceneState.t - chapter) < 0.6; });
+  useFrame(() => { body.current.visible = awayFrom(chapter) < 0.6; });
+  // RoundedBox leaves triangles without area or normal. One that still lands on a pixel gives NaN there, and the bloom spreads it: a black frame.
+  useLayoutEffect(() => {
+    const g = body.current.geometry, p = g.attributes.position, keep = [], T = new THREE.Triangle();
+    for (let i = 0; i < p.count; i += 3) if (T.setFromAttributeAndIndices(p, i, i + 1, i + 2).getArea() > 1e-9) keep.push(i, i + 1, i + 2);
+    g.setIndex(keep);
+  }, [w, h, depth]);
   return (
     <>
       <RoundedBox ref={body} args={[w - 0.08, h - 0.08, depth]} radius={Math.min(0.065, depth * 0.46)} smoothness={5} layers={1}>

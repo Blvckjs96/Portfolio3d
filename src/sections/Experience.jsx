@@ -34,7 +34,7 @@ const Experience = () => {
         <ul className="chapter-picks" data-flat={flat}>
           {experiences.map((e, i) => (
             <li key={e.date}>
-              <LiquidGlass as="button" type="button" radius={999} blur={12} className="pick" data-on={!flat && year === i} aria-pressed={year === i} aria-controls="exp-detail" onClick={() => go(i)}>
+              <LiquidGlass as="button" type="button" radius={999} blur={12} className="pick" data-on={!flat && year === i} aria-pressed={year === i} aria-controls={`exp-detail-${i}`} onClick={() => go(i)}>
                 <span className="font-mono text-aqua">{e.year}</span><span>{e.job.replace(" (CTO)", "").replace(" University", "")}</span>
               </LiquidGlass>
               {flat && <div className="mt-2 mb-4"><p>{e.title}, {e.job}. {e.date}</p><Details item={e} /></div>}
@@ -42,23 +42,24 @@ const Experience = () => {
           ))}
         </ul>
       </div>
-      {/* the words of the box beside him: the scene keeps this pinned to the glass */}
-      {!flat && (
-        <div id="exp-detail" ref={(el) => { expCard.el = el; }} className="exp-card" aria-live="polite">
+      {/* the words of each box: the scene keeps them pinned to the glass, only the chosen one can be seen */}
+      {!flat && <p className="sr-only" aria-live="polite">{item.title}, {item.job}</p>}
+      {!flat && experiences.map((e, i) => (
+        <div key={e.date} id={`exp-detail-${i}`} ref={(el) => { expCard.els[i] = el; }} className="exp-card" inert={i !== year}>
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-[1.25em] leading-tight font-semibold lg:text-[1.7em]">{item.title}</h3>
-              <p className="mt-1 text-neutral-100">{item.job} <span className="font-mono text-[0.88em] text-aqua max-lg:block lg:ml-2">{item.date}</span></p>
+              <h3 className="text-[1.25em] leading-tight font-semibold lg:text-[1.7em]">{e.title}</h3>
+              <p className="mt-1 text-neutral-100">{e.job} <span className="font-mono text-[0.88em] text-aqua max-lg:block lg:ml-2">{e.date}</span></p>
             </div>
             <div className="flex gap-1 -mt-1 -mr-1 shrink-0">
               {[[ChevronLeft, -1, "Previous"], [ChevronRight, 1, "Next"]].map(([I, d, label]) => (
-                <button key={label} type="button" className="p-2 rounded-full cursor-pointer text-neutral-100 hover:bg-white/10 disabled:opacity-30 disabled:cursor-default" aria-label={label} disabled={!experiences[year + d]} onClick={() => go(year + d)}><Icon icon={I} size={20} tone="plain" /></button>
+                <button key={label} type="button" className="p-2 rounded-full cursor-pointer text-neutral-100 hover:bg-white/10 disabled:opacity-30 disabled:cursor-default" aria-label={label} disabled={!experiences[i + d]} onClick={() => go(i + d)}><Icon icon={I} size={20} tone="plain" /></button>
               ))}
             </div>
           </div>
-          <Details item={item} />
+          <Details item={e} />
         </div>
-      )}
+      ))}
     </section>
   );
 };

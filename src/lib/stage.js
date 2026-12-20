@@ -8,8 +8,11 @@ export const getStage = () => state;
 export const setStage = (patch) => { state = { ...state, ...patch }; subs.forEach((f) => f()); };
 export const useStage = (key) => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => state[key]);
 
-// written by the open case study, read by the canvas: where the glass has to land, in pixels
-export const caseRect = { current: null };
+// the case study: the page says where the glass has to land (pixels), the canvas carries the words along with the glass
+export const caseRect = { current: null, el: null };
 
-// the open year: the canvas moves the page's text along with the glass box it belongs to; drag is how far a finger has pulled the boxes
-export const expCard = { el: null, drag: 0 };
+// the years: the canvas moves the page's text along with the glass box it belongs to; drag is how far a finger has pulled the boxes
+export const expCard = { els: [], drag: 0 };
+
+// the line he says at the handshake
+export const speech = { el: null };

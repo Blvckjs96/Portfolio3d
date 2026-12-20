@@ -27,7 +27,7 @@ export default function SignalStage({ isMobile }) {
     gate.current.position.y = L.gate[1] + Math.sin(t * 0.6) * 0.07; gate.current.rotation.set(-sceneState.py * 0.05, -0.12 + sceneState.px * 0.08, 0);
     uniforms.show.value = w; uniforms.flash.value = at.k * 1.5; uniforms.sweep.value = Math.sin(t * 0.4) * 0.5; txt.current.material.color.copy(at.calm).lerp(at.warm, at.k); txt.current.material.opacity = weight(4);
     gate.current.getWorldPosition(at.gate); form.current.getWorldPosition(at.form);
-    if (Math.round(sceneState.t) === 4) sceneState.energy = a >= 0 ? clamp01((a - 0.62) * 5) * clamp01((1 - a) * 5) : 0.12 + 0.1 * Math.sin(t * 0.8);
+    if (sceneState.here === 4) sceneState.energy = a >= 0 ? clamp01((a - 0.62) * 5) * clamp01((1 - a) * 5) : 0.12 + 0.1 * Math.sin(t * 0.8);
   });
   return (
     <group>

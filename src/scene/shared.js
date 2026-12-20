@@ -38,12 +38,16 @@ export const CORE = new THREE.Vector3(0, 4.7, 0);
 
 // Shared mutable state, written by the camera rig and the gestures, read inside useFrame loops.
 export const sceneState = {
-  t: 0, hold: 0, az: 0, approve: -1, focus: null, point: null, flash: 0,
+  t: 0, v: 0, here: 0, going: false, // where he is on the ring (0 … 5, chapter by chapter), how fast, the nearest chapter, on his way or not
+  hold: 0, az: 0, approve: -1, focus: null, point: null, flash: 0,
   px: 0, py: 0, // where the visitor leans: mouse on desktop, tilt or a slow drift on phones; always damped
   energy: 0, // how hard the core is working
   jason: new THREE.Vector3(-4.7, 0, 12), handR: new THREE.Vector3(), handL: new THREE.Vector3(), // world
 };
-export const weight = (i) => smooth(clamp01(1 - Math.abs(sceneState.t - i) * 1.7));
+// the ring is closed: from the last chapter to the first is one step as well
+export const lap = (n) => ((n % CHAPTERS.length) + CHAPTERS.length) % CHAPTERS.length;
+export const awayFrom = (i) => { const d = Math.abs(sceneState.t - i); return Math.min(d, CHAPTERS.length - d); };
+export const weight = (i) => smooth(clamp01(1 - awayFrom(i) * 1.7));
 // screens idle when nobody stands in front of them: they dim, they never move or shrink
 export const power = (i) => 0.22 + 0.78 * weight(i);
 // what the hall looks like from the core, filmed once (Probe in World); every polished thing reflects it
@@ -63,6 +67,7 @@ export function feed(u, flow, i, chapter) {
   u.tint.value.copy(TEAL_GLOW).multiplyScalar(0.94 * weight(chapter));
 }
 
+export const glide = (x) => x * x * x * (x * (x * 6 - 15) + 10); // starts and ends at rest, without a jolt
 export const smooth = (x) => x * x * (3 - 2 * x);
 export const clamp01 = (x) => Math.min(1, Math.max(0, x));
 

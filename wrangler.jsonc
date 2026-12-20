@@ -1,6 +1,8 @@
 {
-  // Phase 1 preview config. Nothing here is deployed: production still runs on Render.
-  "name": "jasonngdev",
+  // Staging only (workers.dev). Production still runs on Render.
+  "name": "jasonngdev-staging",
+  "workers_dev": true,
+  "preview_urls": false,
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
   "assets": {
@@ -12,8 +14,7 @@
     {
       "binding": "DB",
       "database_name": "portfolio-leads",
-      // PLACEHOLDER: replace with the real id after `wrangler d1 create portfolio-leads` (Jason's account). Local dev ignores it.
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_id": "0f0d9314-7c5d-4023-bb66-0a72a91ae2f6"
     }
   ]
   // Secrets, set with `wrangler secret put` (never commit values):

@@ -30,6 +30,7 @@ const STEPS = ["You send a brief.", "I read it myself and reply by email.", "We 
 const Contact = ({ leadType, onLeadType }) => {
   const flat = useStage("flat");
   const [token, setToken] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [formData, setFormData] = useState({ name: "", email: "", company: "", message: "", hp_url: "" });
   const [isSending, setIsSending] = useState(false);
   const [showAlert, setShowAlert] = useState(false);
@@ -73,6 +74,9 @@ const Contact = ({ leadType, onLeadType }) => {
       showAlertMessage("danger", err.message || "Something went wrong. Please try again.");
     } finally {
       setIsSending(false);
+      // a Turnstile token works once: remount the widget for a fresh one
+      setToken("");
+      setAttempt((n) => n + 1);
     }
   };
 
@@ -207,7 +211,7 @@ const Contact = ({ leadType, onLeadType }) => {
             />
           </div>
 
-          <Turnstile onToken={setToken} />
+          <Turnstile key={attempt} onToken={setToken} />
 
           <LiquidGlass as="button" type="submit" disabled={isSending} radius={999} blur={10} tint={0.45} tilt={4} className="w-full mt-2 lg-btn" contentClassName="justify-center w-full">
             <Icon icon={Send} size={18} tone="plain" />

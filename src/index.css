@@ -192,7 +192,7 @@ main { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .lg-btn { display: inline-flex; cursor: pointer; font-weight: 600; color: #fff; transition: scale 0.2s, filter 0.2s; }
 .lg-btn .lg-content { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1.45rem; white-space: nowrap; }
 .lg-btn:active { scale: 0.97; }
-.lg-btn:focus-visible { outline: 2px solid var(--color-aqua); outline-offset: 3px; }
+:is(.lg-btn, button.lg):focus-visible { outline: 2px solid var(--color-aqua); outline-offset: 3px; }
 .lg-btn[disabled] { opacity: 0.55; cursor: not-allowed; }
 
 /* ───────── Icons (Lucide): stroke redraw, light pulse along the stroke, glow, 3D tilt ───────── */
@@ -201,11 +201,13 @@ main { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   transition: transform 0.25s ease-out, filter 0.3s; }
 .ic[data-tone="amber"] { color: var(--color-amber); }
 .ic[data-tone="plain"] { color: currentColor; }
-:is(a, button, .lg):hover .ic { filter: drop-shadow(0 0 4px rgba(51, 194, 204, 0.95)) drop-shadow(0 0 12px rgba(51, 194, 204, 0.5)); }
-:is(a, button, .lg):hover .ic[data-tone="amber"] { filter: drop-shadow(0 0 4px rgba(245, 165, 36, 0.95)) drop-shadow(0 0 12px rgba(245, 165, 36, 0.55)); }
-:is(a, button, .lg):hover .ic svg { stroke: url(#ic-sweep); }
-:is(a, button, .lg):hover .ic[data-tone="amber"] svg { stroke: url(#ic-sweep-amber); }
-:is(a, button, .lg):hover .ic svg :is(path, line, circle, ellipse, rect, polyline, polygon) { stroke-dasharray: 1; animation: ic-draw 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@media (hover: hover) { /* a tap would leave them lit */
+  :is(a, button, .lg):hover .ic { filter: drop-shadow(0 0 4px rgba(51, 194, 204, 0.95)) drop-shadow(0 0 12px rgba(51, 194, 204, 0.5)); }
+  :is(a, button, .lg):hover .ic[data-tone="amber"] { filter: drop-shadow(0 0 4px rgba(245, 165, 36, 0.95)) drop-shadow(0 0 12px rgba(245, 165, 36, 0.55)); }
+  :is(a, button, .lg):hover .ic svg { stroke: url(#ic-sweep); }
+  :is(a, button, .lg):hover .ic[data-tone="amber"] svg { stroke: url(#ic-sweep-amber); }
+  :is(a, button, .lg):hover .ic svg :is(path, line, circle, ellipse, rect, polyline, polygon) { stroke-dasharray: 1; animation: ic-draw 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+}
 @keyframes ic-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 /* role line: the words roll through a window one line high. Both travel together, so they never overlap and the box never changes size */

@@ -39,7 +39,7 @@ export const STAND = {
 export const phone = { zoom: 1, shift: 0, place: () => 1 };
 export const BOX = { w: 4.5, h: 3.6 };
 export function framePhone({ cam, look, jason }, fov, vw, vh, top, bottom) {
-  const p = Math.atan2(cam[1] - look[1], cam[2] - look[2]), away = cam[2] - jason[1], wide = Math.min(vw - 32, 400), row = Math.max(0, Math.min(66, (bottom - top - 480) * 2));
+  const p = Math.atan2(cam[1] - look[1], cam[2] - look[2]), away = cam[2] - jason[1], wide = Math.min(vw - 32, Math.max(340, Math.min(400, (bottom - top) * 0.68))), row = Math.max(0, Math.min(66, (bottom - top - 480) * 2));
   const at = (y) => Math.tan(Math.atan2(y - cam[1], away) + p), head = top + row + 6, feet = bottom - (wide * BOX.h) / BOX.w - 10;
   const F = (feet - head) / (at(7.7) - at(-0.2)), mid = head + F * at(7.7);
   const put = (out, x, y, d) => { const u = (-(y - mid) / F) * d; return out.set(cam[0] + ((x - vw / 2) / F) * d, cam[1] + u * Math.cos(p) - d * Math.sin(p), cam[2] - u * Math.sin(p) - d * Math.cos(p)); };
@@ -116,8 +116,9 @@ export function useCanvasTexture(w, h, paint) {
 export const DISPLAY = '"Funnel Display", system-ui, sans-serif';
 export const MONO = '"Geist Mono", ui-monospace, Menlo, monospace';
 // Shade under the words on a 3D pane: beams cross behind the pane, never through the text.
+// The soft edge is a shadow cast by a shape off the canvas: Safari has no filter on a 2D canvas.
 export function shade(g, w, h, a = 0.55, rgb = "3,14,18") {
-  g.save(); g.filter = "blur(26px)"; g.fillStyle = `rgba(${rgb},${a})`; g.beginPath(); g.roundRect(34, 34, w - 68, h - 68, 60); g.fill(); g.restore();
+  g.save(); g.shadowColor = `rgba(${rgb},${a})`; g.shadowBlur = 52; g.shadowOffsetX = w * 2; g.fillStyle = "#000"; g.beginPath(); g.roundRect(34 - w * 2, 34, w - 68, h - 68, 60); g.fill(); g.restore();
 }
 export function wrapText(g, text, x, y, width, line, max = 9) {
   let row = "", n = 0;

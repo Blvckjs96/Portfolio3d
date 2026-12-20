@@ -1,10 +1,10 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { LiveFiber, Slab } from "./Glass";
+import { Beam, Slab } from "./Glass";
 import { experiences } from "../constants";
 import { expCard, getStage, setStage } from "../lib/stage";
-import { AZ, STAND, BOX, CORE, DISPLAY, MONO, TEAL_GLOW, clamp01, faceUniforms, onGlass, phone, power, sceneState, shade, smooth, useCanvasTexture, weight, wrapText, TEXT } from "./shared";
+import { STAND, BOX, DISPLAY, MONO, clamp01, faceUniforms, onGlass, phone, power, sceneState, shade, smooth, useCanvasTexture, weight, wrapText, TEXT } from "./shared";
 
 // Every year has a seat of its own in a row over the core and always goes back to it. The chosen one comes forward beside him
 // while the one before goes home; a sideways pull trades the two by hand. On a wide screen all of it happens behind his hands (he is at z = 12).
@@ -60,6 +60,7 @@ function Box({ i, L, live, st }) {
         <mesh ref={dark} renderOrder={2} position={[0, 0, 0.09]} raycast={() => null}><planeGeometry args={[L.w, L.h]} /><meshBasicMaterial map={back} transparent depthWrite={false} toneMapped={false} /></mesh>
         <mesh ref={txt} renderOrder={3} position={[0, 0, 0.1]} raycast={() => null}><planeGeometry args={[L.w, L.h]} /><meshBasicMaterial map={face} transparent depthWrite={false} toneMapped={false} /></mesh>
       </Slab>
+      <Beam w={L.w} h={L.h} seed={i} drive={(u, clock) => { const s = clock.elapsedTime - st.at, mine = st.year === i; u.show.value = weight(3); u.on.value = mine ? 0.45 + 0.55 * (1 - smooth(clamp01((s - 1.2) / 1.2))) : 0; u.head.value = mine ? (s - 0.05) / 0.7 : 2; }} />
     </group>
   );
 }
@@ -79,13 +80,6 @@ export default function TimelineStage({ isMobile }) {
   return (
     <group>
       {experiences.map((e, i) => <Box key={e.date} i={i} L={L} live={live[i]} st={st} />)}
-      <group rotation={[0, -AZ[3], 0]}>
-        {live.map((v, i) => <LiveFiber key={i} from={CORE} to={v} lift={i === 0 ? 0.5 : 1} back={0} width={0.28} drive={(u, clock) => {
-          const s = clock.elapsedTime - st.at, mine = st.year === i; // the chosen one gets its light at once, then a slow pulse keeps it fed
-          u.head.value = mine ? (s < 1.4 ? (s - 0.05) / 0.7 : (s % 4) / 1.5) : -9; u.boost.value = mine ? 1.4 : 0; u.tint.value.copy(TEAL_GLOW).multiplyScalar((mine ? 1 : 0.55) * weight(3));
-        }} />)}
-        {live.slice(1).map((v, i) => <LiveFiber key={`r${i}`} from={live[i]} to={v} lift={0.9} back={0} width={0.2} drive={(u) => { u.tint.value.copy(TEAL_GLOW).multiplyScalar(0.6 * weight(3) * (isMobile ? clamp01(1 - 3 * Math.max(st.n[i], st.n[i + 1])) : 1)); }} />)} {/* on a phone the line to the open box would cross him */}
-      </group>
     </group>
   );
 }

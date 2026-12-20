@@ -2,7 +2,9 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
-import { TEAL, awayFrom, glow, studio } from "./shared";
+import { CORE, TEAL, awayFrom, glow, studio } from "./shared";
+
+const LIGHT = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false };
 
 // Rim, bevel and sheen of a slab, drawn from its own rounded-rectangle distance. It only adds light.
 // flash turns the rim amber: the moment a person decides.
@@ -48,61 +50,44 @@ export function Slab({ w, h, depth = 0.14, uniforms, chapter, children }) {
   );
 }
 
-// ---- light fibres between boxes and the core: both ends are live points. A pulse is one piece of data on its way ----------
-const FIBER = {
-  vertexShader: `uniform vec3 a, b, c; uniform float width; varying vec2 u;
-    void main(){ u = uv; float t = uv.x, k = 1. - t;
-      vec3 p = k * k * a + 2. * k * t * b + t * t * c, d = 2. * k * (b - a) + 2. * t * (c - b);
-      vec4 m = viewMatrix * vec4(p, 1.); vec3 side = normalize(cross((viewMatrix * vec4(d, 0.)).xyz, m.xyz));
-      gl_Position = projectionMatrix * vec4(m.xyz + side * (uv.y - .5) * width, 1.); }`,
-  fragmentShader: `uniform float boost, reach, head, way; uniform vec3 tint; varying vec2 u;
-    void main(){ if (u.x > reach) discard; float q = (u.y - .5) * 2., wide = sin(u.x * 3.1416) * .55 + .06, y = abs(q), s = (u.x - head) * way, on = step(-.2, head) * step(head, 1.2);
-      float line = exp(-y * 4.) * .10; for (int i = 0; i < 4; i++) { float k = float(i), v = q - sin(u.x * (5. + k * 1.7) + k * 2.1) * wide; line += exp(-v * v * (i == 0 ? 500. : 1400.)) * (i == 0 ? 1.1 : .5); }
-      float run = s > 0. ? exp(-s * s * 5000.) : exp(s * 9.), spark = on * run * (line * 3.2 + exp(-y * 5.) * .5);
-      float ends = smoothstep(0., .04, u.x) * smoothstep(1., .96, u.x);
-      gl_FragColor = vec4(tint * (line * (1. + boost) + spark) * ends, 1.); }`,
+// ---- the core projects every box: a cone of light from its heart to the edges of the glass, with rays and dust in it -----------
+// It is a child of the box, so it always fits it. It ends behind the glass: never across the words.
+const NOISE = "float h1(float n){ return fract(sin(n * 91.345) * 47453.5453); } float n1(float x){ float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.), f * f * (3. - 2. * f)); }";
+const BEAM = {
+  vertexShader: `uniform vec3 core; uniform vec2 size; varying float t, q, far, end;
+    void main(){ t = uv.x; q = uv.y * 2. - 1.; vec2 k = vec2(projectionMatrix[1][1] / projectionMatrix[0][0], 1.); mat4 m = projectionMatrix * modelViewMatrix;
+      vec4 a = projectionMatrix * viewMatrix * vec4(core, 1.), c = m * vec4(0., 0., 0., 1.); vec2 o = c.xy / c.w * k, d = o - a.xy / a.w * k; end = length(d); d /= max(end, 1e-4); vec2 n = vec2(-d.y, d.x);
+      float lo = 0., hi = 0.; for (int i = 0; i < 4; i++) { vec4 e = m * vec4(size * vec2(i < 2 ? -.5 : .5, (i == 0 || i == 2) ? -.5 : .5), 0., 1.); float s = dot(e.xy / e.w * k - o, n); lo = min(lo, s); hi = max(hi, s); }
+      vec4 p = mix(a, c, t); p.xy += n / k * mix(sign(q) * .16 * projectionMatrix[1][1], (q < 0. ? lo : hi) * c.w, t) * abs(q); far = p.w; gl_Position = p; }`,
+  fragmentShader: `uniform float time, on, idle, head, show, seed; uniform vec3 tint; varying float t, q, far, end; ${NOISE}
+    void main(){ float x = abs(q), soft = smoothstep(1., .25, x), r = q * 4. + seed * 7.;
+      float rays = (.25 + 1.2 * n1(r + time * .13)) * (.5 + .8 * n1(r * 3.7 - time * .21)), fall = .42 + 1.9 * exp(-max(0., t - .2) * 4.5); // the first fifth is inside the crystal
+      float out_ = smoothstep(head + .04, head - .10, t), front = exp(-pow((t - head) * 11., 2.)) * step(head, 1.15);
+      vec2 g = vec2(q * (1.5 + t * 7.), t * 15. - time * .35), c = floor(g), f = fract(g) - .5; float id = h1(c.x * 7.3 + c.y * 31.7 + seed), a = id * 6.28 + time * .4;
+      float mote = smoothstep(.13, .0, length(f - vec2(cos(a), sin(a)) * .26)) * step(.72, id) * (.5 + .5 * sin(time * 1.7 + id * 40.));
+      float body = soft * rays * fall, light = body * (idle + on * out_) + (soft * front * .9 + mote * soft * 1.3 * out_) * on + mote * soft * idle * .5;
+      vec3 col = mix(tint, vec3(.85, 1., 1.), .75 * exp(-max(0., t - .2) * 6.)) * light * show * smoothstep(0., .05, t) * smoothstep(.02, .16, end) * exp(-far * .012);
+      gl_FragColor = vec4(max(vec3(0.), col + (h1(gl_FragCoord.x * .013 + gl_FragCoord.y * 1.7) - .5) * .004 * step(.001, light)), 1.); }`,
 };
-// from / to are world-space vectors that other objects keep moving. drive(uniforms, clock) may change head (where the pulse is), way (1 toward the end, -1 back), boost and tint.
-export function LiveFiber({ from, to, lift = 0.35, back = 0.5, width = 0.16, color, drive }) {
-  const uniforms = useMemo(() => ({ a: { value: new THREE.Vector3() }, b: { value: new THREE.Vector3() }, c: { value: new THREE.Vector3() }, width: { value: width }, head: { value: -9 }, way: { value: 1 }, boost: { value: 0 }, reach: { value: 1 }, tint: { value: color ? color.clone() : glow(TEAL, 1.9) } }), [width, color]);
-  const mesh = useRef();
-  useFrame(({ clock }, dt) => {
-    const u = mesh.current.material.uniforms;
-    u.a.value.copy(from); u.c.value.copy(to);
-    u.b.value.copy(from).lerp(to, 0.5); u.b.value.y += lift; u.b.value.z -= back;
-    drive?.(u, clock, dt);
-  });
-  return (
-    <mesh ref={mesh} frustumCulled={false} raycast={() => null}>
-      <planeGeometry args={[1, 1, 64, 1]} />
-      <shaderMaterial args={[{ ...FIBER, uniforms }]} transparent depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} toneMapped={false} />
-    </mesh>
-  );
+// drive(uniforms, clock) sets show (is the chapter here), on (this box is being projected) and head (how far the light has come, 0 … 1)
+export function Beam({ w, h, seed = 0, idle = 0.2, drive }) {
+  const mesh = useRef(), uniforms = useMemo(() => ({ core: { value: CORE }, size: { value: new THREE.Vector2(w, h) }, time: { value: 0 }, on: { value: 0 }, idle: { value: idle }, head: { value: 2 }, show: { value: 0 }, seed: { value: seed }, tint: { value: glow(TEAL, 1.25) } }), [w, h, seed, idle]);
+  useFrame(({ clock }) => { const u = uniforms; u.time.value = clock.elapsedTime; drive(u, clock); mesh.current.visible = u.show.value * Math.max(u.on.value, u.idle.value) > 0.004; });
+  return <mesh ref={mesh} layers={1} frustumCulled={false} raycast={() => null}><planeGeometry args={[1, 1, 48, 4]} /><shaderMaterial args={[{ ...BEAM, uniforms }]} {...LIGHT} /></mesh>;
 }
 
-// ---- a stream of light along a fixed curve, made of a few strands that braid around each other ---------
-const STREAM = {
-  vertexShader: "varying vec2 u; varying float z; void main(){ u = uv; vec4 m = modelViewMatrix * vec4(position, 1.); z = -m.z; gl_Position = projectionMatrix * m; }",
-  fragmentShader: `uniform float time, front, amber, gain; uniform vec3 tint; varying vec2 u; varying float z;
-    void main(){ float s = fract(u.x * 2.5 - time), run = exp(-pow((s - .5) * 7., 2.));
-      float lit = 1. - smoothstep(front - .012, front + .012, u.x), head = exp(-pow((u.x - front) * 42., 2.));
-      vec3 c = tint * (.16 + lit * (.45 + run * .9)) + mix(tint, vec3(1.4, .62, .1), amber) * head * 2.4;
-      gl_FragColor = vec4(c * gain * smoothstep(0., .05, u.x) * smoothstep(1., .9, u.x) * exp(-z * .012), 1.); }`,
+// ---- a message on its way: one spark with a tail, along a curve between two live points. Nothing is drawn while it is not travelling -----
+const SPARK = {
+  vertexShader: `uniform vec3 a, b, c; varying vec2 u;
+    void main(){ u = uv; float t = uv.x, k = 1. - t; vec3 p = k * k * a + 2. * k * t * b + t * t * c, d = 2. * k * (b - a) + 2. * t * (c - b);
+      vec4 m = viewMatrix * vec4(p, 1.); vec3 side = normalize(cross((viewMatrix * vec4(d, 0.)).xyz, m.xyz)); gl_Position = projectionMatrix * vec4(m.xyz + side * (uv.y - .5) * .9, 1.); }`,
+  fragmentShader: `uniform float head; uniform vec3 tint; varying vec2 u;
+    void main(){ float y = (u.y - .5) * 2., s = u.x - head, tail = s > 0. ? exp(-s * s * 2600.) : exp(s * 7.);
+      float light = (exp(-y * y * 260.) * 1.5 + exp(-y * y * 26.) * .28) * tail + exp(-(s * s * 900. + y * y * 34.)) * 1.2;
+      gl_FragColor = vec4(tint * light * smoothstep(0., .03, u.x) * smoothstep(1., .98, u.x) * smoothstep(1., .8, abs(y)), 1.); }`,
 };
-export function Stream({ points, strands = 5, spread = 0.28, radius = 0.014, gain = 1, speed = 0.12, drive }) {
-  const geos = useMemo(() => {
-    const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
-    return Array.from({ length: strands }, (_, k) => {
-      const pts = Array.from({ length: 61 }, (_, i) => {
-        const t = i / 60, p = curve.getPoint(t), r = spread * (0.35 + 0.65 * Math.sin(t * Math.PI)) * (k / Math.max(1, strands - 1)), a = k * 2.4 + t * (5 + k);
-        return p.add(new THREE.Vector3(0, Math.sin(a) * r, Math.cos(a) * r));
-      });
-      return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, radius * (k ? 0.6 : 1.5), 5);
-    });
-  }, [points, strands, spread, radius]);
-  const uniforms = useMemo(() => ({ time: { value: 0 }, front: { value: 2 }, amber: { value: 0 }, gain: { value: gain }, tint: { value: glow(TEAL, 1.7) } }), [gain]);
-  const first = useRef();
-  useFrame(({ clock }, dt) => { const u = first.current.material.uniforms; u.time.value = clock.elapsedTime * speed; drive?.(u, clock, dt); });
-  const mat = useMemo(() => new THREE.ShaderMaterial({ ...STREAM, uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), [uniforms]);
-  return geos.map((g, i) => <mesh key={i} ref={i ? undefined : first} geometry={g} material={mat} raycast={() => null} />);
+export function Spark({ from, to, bend, drive }) {
+  const mesh = useRef(), uniforms = useMemo(() => ({ a: { value: from }, b: { value: new THREE.Vector3() }, c: { value: to }, head: { value: -9 }, tint: { value: glow(TEAL, 1.9) } }), [from, to]);
+  useFrame(() => { const u = uniforms; drive(u); u.b.value.copy(from).lerp(to, 0.5).add(bend); mesh.current.visible = u.head.value > -0.1 && u.head.value < 1.6; });
+  return <mesh ref={mesh} layers={1} frustumCulled={false} raycast={() => null}><planeGeometry args={[1, 1, 64, 1]} /><shaderMaterial args={[{ ...SPARK, uniforms }]} {...LIGHT} /></mesh>;
 }

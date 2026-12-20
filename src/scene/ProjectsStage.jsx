@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { LiveFiber, Slab } from "./Glass";
+import { Beam, Slab } from "./Glass";
 import { NODES, drawIcon } from "../lib/icons";
 import { featuredProjects } from "../constants";
 import { caseRect, setStage, useStage } from "../lib/stage";
@@ -79,24 +79,23 @@ function Screen({ i, at, small, live, flow }) {
           <meshBasicMaterial map={tex} transparent toneMapped={false} depthWrite={false} />
         </mesh>
       </Slab>
+      <Beam w={W} h={H} seed={i} drive={(u) => feed(u, flow, i, 2)} />
     </group>
   );
 }
 
-// Projects: three clear screens in an arc in front of the core, wired to it and to each other. He only gestures.
+// Projects: three clear screens in an arc in front of the core, projected by it. He only gestures.
 export default function ProjectsStage({ isMobile }) {
   const at = isMobile ? MOBILE : DESKTOP, open = useStage("project");
-  const live = useMemo(() => featuredProjects.map(() => new THREE.Vector3()), []), flow = useMemo(() => ({ target: 0, lit: 0, head: () => -9, from: 0 }), []);
-  // a choice starts a round of its own: the other two report, the core works, the signal leaves for the chosen screen
+  const live = useMemo(() => featuredProjects.map(() => new THREE.Vector3()), []), flow = useMemo(() => ({ target: 0, lit: 0, on: 0, head: 2, from: 0 }), []);
+  // a choice starts a round of its own: the core projects the chosen screen as it comes forward
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime; if (flow.open !== open) { flow.open = open; flow.from = t - (open >= 0 ? 1.6 : 0); }
+    const t = clock.elapsedTime; if (flow.open !== open) { flow.open = open; flow.from = t; }
     Object.assign(flow, traffic(t - flow.from, 3, open)); if (sceneState.here === 2) sceneState.energy = flow.energy;
   }, -1);
   return (
     <group>
       {featuredProjects.map((p, i) => <Screen key={p.id} i={i} at={at[i]} small={isMobile} live={live[i]} flow={flow} />)}
-      {live.map((v, i) => <LiveFiber key={i} from={v} to={CORE} lift={[0.6, 0.2, 0.6][i]} back={0} width={0.24} drive={(u) => feed(u, flow, i, 2)} />)}
-      {[[0, 1], [1, 2]].map(([a, b]) => <LiveFiber key={`${a}${b}`} from={live[a]} to={live[b]} lift={0.9} back={0.6} drive={(u) => { u.tint.value.copy(TEAL_GLOW).multiplyScalar(open >= 0 ? 0 : 0.6 * weight(2)); }} />)}
     </group>
   );
 }

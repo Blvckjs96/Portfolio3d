@@ -37,7 +37,7 @@ function useTilt() {
 
 function Rig({ isMobile }) {
   const tilt = useTilt();
-  const m = useRef({ jump: null, shown: [], spans: CHAPTERS.map(() => [0, 0]), n: 0, card: 352, at: 0 });
+  const m = useRef({ jump: null, shown: [], spans: CHAPTERS.map(() => [0, 0]), n: 0, low: [], card: 352, at: 0 });
   const { scene } = useThree();
   const tmp = useMemo(() => ({ cams: CHAPTERS.map(V), looks: CHAPTERS.map(V), cam: V(), look: V() }), []);
   useEffect(() => {
@@ -51,8 +51,9 @@ function Rig({ isMobile }) {
       M.spans = CHAPTERS.map((id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return r ? [r.top + y, Math.max(r.top + y, r.bottom + y - vh)] : [1e6, 1e6]; });
       const card = document.querySelector("#home > *");
       const pin = document.querySelector("#experience .chapter-pin"), [head, picks] = pin?.children ?? [];
-      if (isMobile && picks) framePhone(STAND.mobile[3], state.camera.fov, window.innerWidth, vh, head.offsetTop + head.offsetHeight, picks.offsetTop - 18);
-      M.notch = head ? Math.max(0, head.offsetTop - 84) / vh : 0; // how much of the screen a Dynamic Island takes: the words start 84px down without one
+      if (isMobile && picks) framePhone(STAND.mobile[3], state.camera.fov, window.innerWidth, vh, head.offsetTop + head.offsetHeight, picks.offsetTop - 22);
+      // how far down the words reach beyond 390x844: short phones, a Dynamic Island or one more line all push the scene the same way
+      [[2, "#projects .chapter-pin > *", 0.195], [4, "#contact .chapter-text", 0.26]].forEach(([i, q, usual]) => { const el = document.querySelector(q); M.low[i] = el ? THREE.MathUtils.clamp((el.offsetTop + el.offsetHeight) / vh - usual, 0, 0.1) : 0; });
       if (card) M.card = card.offsetTop + card.offsetHeight;
     }
     // a chapter holds still while its page is pinned; the camera travels during the screen in between
@@ -88,8 +89,8 @@ function Rig({ isMobile }) {
       // the hero fills whatever the text card leaves free
       const free = Math.max(0.3, 1 - M.card / vh), D = Math.min(19, Math.max(9.6 / free, 6.6 / aspect) / 1.041), y0 = 5.2 + (1 - free) * 0.5206 * D;
       looks[0].y = y0; cams[0].y = y0 + 0.7; cams[0].z = looks[0].z + D;
-      // short phones: let the scene sink a little, the heading needs the top
-      const s = Math.min(1.6, Math.max(0, aspect - 0.462) * 13); for (const i of [2, 4]) { cams[i].sub(looks[i]).multiplyScalar(1 + M.notch * 1.6).add(looks[i]); const d = s + M.notch * 9; cams[i].y += d; looks[i].y += d; }
+      // the heading needs the top: the scene sinks a little and steps back
+      for (const i of [2, 4]) { const low = M.low[i] ?? 0; cams[i].sub(looks[i]).multiplyScalar(1 + low * 1.6).add(looks[i]); const d = low * (i === 4 ? 17 : 11); cams[i].y += d; looks[i].y += d; }
       cams[3].fromArray(P[3].cam); // framePhone counts on it
     }
     // an open case study takes one side of the screen; he steps to the other

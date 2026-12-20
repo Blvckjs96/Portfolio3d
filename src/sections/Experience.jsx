@@ -46,10 +46,10 @@ const Experience = () => {
       {!flat && <p className="sr-only" aria-live="polite">{item.title}, {item.job}</p>}
       {!flat && experiences.map((e, i) => (
         <div key={e.date} id={`exp-detail-${i}`} ref={(el) => { expCard.els[i] = el; }} className="exp-card" inert={i !== year}>
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start justify-between gap-1 lg:gap-3">
             <div>
               <h3 className="text-[1.25em] leading-tight font-semibold lg:text-[1.7em]">{e.title}</h3>
-              <p className="mt-1 text-neutral-100">{e.job} <span className="font-mono text-[0.88em] text-aqua max-lg:block lg:ml-2">{e.date}</span></p>
+              <p className="mt-1 text-neutral-100">{e.job} <span className="font-mono text-[0.88em] text-aqua ml-1.5 whitespace-nowrap">{e.date}</span></p>
             </div>
             <div className="flex gap-1 -mt-1 -mr-1 shrink-0">
               {[[ChevronLeft, -1, "Previous"], [ChevronRight, 1, "Next"]].map(([I, d, label]) => (

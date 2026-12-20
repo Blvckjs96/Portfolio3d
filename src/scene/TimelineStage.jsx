@@ -4,15 +4,15 @@ import * as THREE from "three";
 import { LiveFiber, Slab } from "./Glass";
 import { experiences } from "../constants";
 import { expCard, getStage, setStage } from "../lib/stage";
-import { AZ, CORE, DISPLAY, MONO, TEAL_GLOW, clamp01, faceUniforms, onGlass, power, sceneState, shade, smooth, useCanvasTexture, weight, wrapText } from "./shared";
+import { AZ, BOX, CORE, DISPLAY, MONO, TEAL_GLOW, clamp01, faceUniforms, onGlass, phone, power, sceneState, shade, smooth, useCanvasTexture, weight, wrapText } from "./shared";
 
 // Every year has a seat of its own in a row over the core and always goes back to it. The chosen one comes forward beside him
 // while the one before goes home; a sideways pull trades the two by hand.
 const DESKTOP = { w: 6.9, h: 4.3, text: 620, small: 0.74, front: [0.15, 5.1, 14], seats: [[-6.3, 10.7, -5], [-1.1, 11.3, -6], [4.2, 11.3, -6], [9.4, 10.7, -5]] };
-const MOBILE = { w: 4.5, h: 4.5, text: 350, small: 0.74, front: [-4.6, 3.6, 16.6], seats: [[-10.5, 11.7, -7], [-6.6, 12.2, -8], [-2.7, 12.2, -8], [1.2, 11.7, -7]] };
+const MOBILE = { ...BOX, text: 360 }; // where they go: framePhone
 
 function Box({ i, L, live, st }) {
-  const item = experiences[i], g = useRef(), txt = useRef(), dark = useRef(), hot = useMemo(() => ({ h: 0, over: false, flash: 0 }), []), tall = L.h / L.w > 0.8;
+  const item = experiences[i], g = useRef(), txt = useRef(), dark = useRef(), hot = useMemo(() => ({ h: 0, over: false, flash: 0 }), []), tall = L !== DESKTOP;
   const size = [1024, Math.round((1024 * L.h) / L.w)], back = useCanvasTexture(...size, useMemo(() => (c, w, h) => shade(c, w, h, 0.9), []));
   const face = useCanvasTexture(...size, useMemo(() => (c, w) => {
     const k = tall ? 1.35 : 1;
@@ -20,14 +20,14 @@ function Box({ i, L, live, st }) {
     c.font = `600 ${76 * k}px ${DISPLAY}`; c.fillStyle = "#f4fbfc"; const n = wrapText(c, item.short, 62, 290 * k, w - 120, 80 * k, 3);
     c.font = `400 ${58 * k}px ${DISPLAY}`; c.fillStyle = "#b9e4e8"; wrapText(c, item.job, 62, (290 + n * 80 + 14) * k, w - 120, 62 * k, 2);
   }, [item, tall]));
-  const uniforms = useMemo(() => faceUniforms(L.w, L.h), [L]), tmp = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Vector3(), seat: new THREE.Vector3(...L.seats[i]), front: new THREE.Vector3(...L.front) }), [L, i]);
+  const uniforms = useMemo(() => faceUniforms(L.w, L.h), [L]), tmp = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Vector3(), seat: tall ? phone.seats[i] : new THREE.Vector3(...L.seats[i]), front: tall ? phone.front : new THREE.Vector3(...L.front) }), [L, i, tall]);
   useFrame(({ clock, camera, size }, dt) => {
     const t = clock.elapsedTime + i * 1.7, o = g.current, D = THREE.MathUtils.damp, w = power(3), n = st.n[i], near = smooth(clamp01(n)), bow = Math.sin(near * Math.PI);
     // forward and home on two different paths, so the two boxes that trade places pass each other and never cut through
     const side = st.year === i ? 1 : -1, pull = n > 0.5 ? expCard.drag * 1.6 : 0;
     hot.x = D(hot.x ?? 0, pull, 14, dt);
     o.position.lerpVectors(tmp.seat, tmp.front, near); o.position.x += bow * side * (tall ? 0 : 1.1) + hot.x; o.position.y += bow * (side > 0 ? -0.6 : 1.5) + Math.sin(t * 0.6) * 0.05 * (1 - near * 0.7);
-    o.scale.setScalar(L.small + (1 - L.small) * near); hot.h = D(hot.h, hot.over ? 1 : 0, 8, dt);
+    const [small, big] = tall ? [phone.seat, phone.scale] : [L.small, 1]; o.scale.setScalar(small + (big - small) * near); hot.h = D(hot.h, hot.over ? 1 : 0, 8, dt);
     o.rotation.set(0.10 * (1 - near), (1 - near) * (1.5 - i) * 0.13, 0);
     // the light arrives, the rim lights up once: this is the one that was chosen
     hot.flash = D(hot.flash, 0, 2.2, dt); if (st.hit === i) { st.hit = -1; hot.flash = 1.3; }

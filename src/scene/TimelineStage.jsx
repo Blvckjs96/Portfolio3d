@@ -9,7 +9,7 @@ import { AZ, BOX, CORE, DISPLAY, MONO, TEAL_GLOW, clamp01, faceUniforms, onGlass
 // Every year has a seat of its own in a row over the core and always goes back to it. The chosen one comes forward beside him
 // while the one before goes home; a sideways pull trades the two by hand. On a wide screen all of it happens behind his hands (he is at z = 12).
 const DESKTOP = { w: 6.9, h: 4.3, text: 620, small: 0.74, big: 1.26, front: [0.95, 4.8, 10.2], seats: [[-6.3, 10.7, -5], [-1.1, 11.3, -6], [4.2, 11.3, -6], [9.4, 10.7, -5]] };
-const MOBILE = { ...BOX, text: 360 }; // where they go: framePhone
+const MOBILE = { ...BOX, text: 360 }; // the way they go: framePhone
 
 function Box({ i, L, live, st }) {
   const item = experiences[i], g = useRef(), txt = useRef(), dark = useRef(), hot = useMemo(() => ({ h: 0, over: false, flash: 0 }), []), tall = L !== DESKTOP;
@@ -20,14 +20,17 @@ function Box({ i, L, live, st }) {
     c.font = `600 ${76 * k}px ${DISPLAY}`; c.fillStyle = "#f4fbfc"; const n = wrapText(c, item.short, 62, 290 * k, w - 120, 80 * k, 3);
     c.font = `400 ${58 * k}px ${DISPLAY}`; c.fillStyle = "#b9e4e8"; wrapText(c, item.job, 62, (290 + n * 80 + 14) * k, w - 120, 62 * k, 2);
   }, [item, tall]));
-  const uniforms = useMemo(() => faceUniforms(L.w, L.h), [L]), tmp = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Vector3(), seat: tall ? phone.seats[i] : new THREE.Vector3(...L.seats[i]), front: tall ? phone.front : new THREE.Vector3(...L.front) }), [L, i, tall]);
+  const uniforms = useMemo(() => faceUniforms(L.w, L.h), [L]), tmp = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Vector3(), ...(!tall && { seat: new THREE.Vector3(...L.seats[i]), front: new THREE.Vector3(...L.front) }) }), [L, i, tall]);
   useFrame(({ clock, camera, size }, dt) => {
     const t = clock.elapsedTime + i * 1.7, o = g.current, D = THREE.MathUtils.damp, w = power(3), n = st.n[i], near = smooth(clamp01(n)), bow = Math.sin(near * Math.PI);
     // forward and home on two different paths, so the two boxes that trade places pass each other and never cut through
     const side = st.year === i ? 1 : -1, pull = n > 0.5 ? expCard.drag * 1.6 * (L.big ?? 1) : 0;
     hot.x = D(hot.x ?? 0, pull, 14, dt);
-    o.position.lerpVectors(tmp.seat, tmp.front, near); o.position.x += bow * side * (tall ? 0 : 1.1) + hot.x; o.position.y += bow * (side > 0 ? -0.6 : 1.5) + Math.sin(t * 0.6) * 0.05 * (1 - near * 0.7);
-    const [small, big] = tall ? [phone.seat, phone.scale] : [L.small, L.big]; o.scale.setScalar(small + (big - small) * near); hot.h = D(hot.h, hot.over ? 1 : 0, 8, dt);
+    if (tall) { // a later year comes by the right edge, an earlier one by the left, and the one it replaces leaves by the other. The side is settled before it sets off
+      if (near < 0.01 || near > 0.99 || !hot.way) hot.way = Math.sign(i - (i === st.year ? st.other : st.year)) || 1;
+      o.scale.setScalar(phone.place(o.position, i, hot.way, near));
+    } else { o.position.lerpVectors(tmp.seat, tmp.front, near); o.position.x += bow * side * 1.1; o.position.y += bow * (side > 0 ? -0.6 : 1.5); o.scale.setScalar(L.small + (L.big - L.small) * near); }
+    o.position.x += hot.x; o.position.y += Math.sin(t * 0.6) * 0.05 * (1 - near * 0.7); hot.h = D(hot.h, hot.over ? 1 : 0, 8, dt);
     o.rotation.set(0.10 * (1 - near), (1 - near) * (1.5 - i) * 0.13, 0);
     // the light arrives, the rim lights up once: this is the one that was chosen
     hot.flash = D(hot.flash, 0, 2.2, dt); if (st.hit === i) { st.hit = -1; hot.flash = 1.3; }
@@ -58,10 +61,10 @@ function Box({ i, L, live, st }) {
 
 export default function TimelineStage({ isMobile }) {
   const L = isMobile ? MOBILE : DESKTOP;
-  const live = useMemo(() => experiences.map(() => new THREE.Vector3()), []), st = useMemo(() => ({ n: experiences.map((_, i) => (i ? 0 : 1)), v: experiences.map(() => 0), year: 0, at: -9, hit: -1 }), []);
+  const live = useMemo(() => experiences.map(() => new THREE.Vector3()), []), st = useMemo(() => ({ n: experiences.map((_, i) => (i ? 0 : 1)), v: experiences.map(() => 0), year: 0, other: 1, at: -9, hit: -1 }), []);
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime, { year } = getStage(), { drag } = expCard, next = year - Math.sign(drag);
-    if (year !== st.year) { st.year = year; st.at = t; st.due = true; }
+    if (year !== st.year) { st.other = st.year; st.year = year; st.at = t; st.due = true; } else if (drag && experiences[next]) st.other = next;
     if (st.due && t - st.at > 0.75) { st.due = false; st.hit = year; }
     // how far forward each box is: a spring without bounce, so a change of mind half way is as smooth as a whole trip
     const share = experiences[next] ? Math.min(0.75, Math.abs(drag) * 0.6) : Math.min(0.15, Math.abs(drag) * 0.15), h = Math.min(dt, 0.05) / 3;

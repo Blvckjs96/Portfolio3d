@@ -37,6 +37,18 @@ export const featuredProjects = [
     ],
   },
   {
+    id: "musicbox",
+    title: "MusicBox Interactive",
+    status: "Senior capstone, team of 3",
+    summary: "Atmospheric chemistry in a web app. I led the front end and helped bring NCAR's C++ solver to JavaScript.",
+    points: [
+      "Built the React interface: set up a simulation, run it and read the charts (Redux, Recharts).",
+      "Set up the first JavaScript build of the C++ MUSICA library with CMake and Node-API, merged into NCAR's open-source repository.",
+      "Solved with my teammates what broke between C++ and JavaScript: memory layout across grid cells, crashes when native objects were freed, versions drifting between builds.",
+      "In our study with 19 participants, 73% completed the tasks on their own and 89% with guidance. On the earlier interface, nobody did.",
+    ],
+  },
+  {
     id: "feathers-n-fins",
     title: "Feathers N' Fins POS System",
     status: "6-week university team project",

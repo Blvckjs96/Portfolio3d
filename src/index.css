@@ -99,6 +99,18 @@ main { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 /* words without a box: shafts of light cross the hall behind them */
 .chapter-text::before { content: ""; position: absolute; z-index: -1; inset: -1.75rem -1rem; background: rgba(3, 11, 14, 0.78); border-radius: 3rem; filter: blur(22px); pointer-events: none; }
 .chapter-picks { grid-row: 3; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* the names of the projects: buttons of one size. On a phone four to a page, swiped sideways, dots say there is more */
+.names { grid-row: 3; min-width: 0; }
+.name-pages { display: flex; gap: 0.5rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.name-page { flex: 0 0 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 0.5rem; scroll-snap-align: start; }
+.names .pick { width: 100%; }
+.names .pick .lg-content { display: flex; justify-content: center; padding-inline: 0.5rem; white-space: nowrap; }
+@media (max-width: 359px) { .names .pick { font-size: 0.8rem; } .names .pick .lg-content { gap: 0.35rem; padding-inline: 0.25rem; } }
+.name-dots { display: flex; justify-content: center; gap: 0.45rem; margin-top: 0.6rem; }
+.name-dots span { width: 0.4rem; height: 0.4rem; border-radius: 1rem; background: rgba(200, 251, 255, 0.35); transition: width 0.25s, background 0.25s; }
+.name-dots span[data-on="true"] { width: 1.1rem; background: var(--color-aqua); }
+.names[data-flat="true"] { max-width: 44rem; }
+.names[data-flat="true"] .name-pages, .names[data-flat="true"] .name-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .pick { cursor: pointer; font-size: 0.92rem; color: #eefafb; transition: scale 0.2s; }
 .pick .lg-content { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.55rem 0.95rem; }
 .pick:active { scale: 0.97; }
@@ -119,6 +131,10 @@ main { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 @media (min-width: 1024px) {
   .chapter-pin { min-height: 38rem; grid-template: auto 1fr / minmax(0, 1fr); padding: 7.5rem 3rem 2.5rem; align-content: start; }
   .chapter-picks { grid-row: 2; flex-direction: column; align-self: start; margin-top: 0.75rem; }
+  .names { grid-row: 2; align-self: start; margin-top: 0.75rem; width: 11.5rem; }
+  .name-pages, .name-page { display: grid; grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  .name-dots { display: none; }
+  .names[data-flat="true"] { width: auto; }
   .chapter-low { position: sticky; height: 100svh; display: grid; align-items: center; grid-template: 1fr / minmax(0, 1fr); padding-top: 5rem; }
   .exp-card { width: 604px; height: 370px; padding: 1.75rem 1.9rem; font-size: 1rem; }
   .chapter-last { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding: 5.5rem 3rem 2rem; margin-top: 60svh; }
@@ -220,11 +236,9 @@ main { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 }
 @keyframes ic-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
-/* role line: the words roll through a window one line high. Both travel together, so they never overlap and the box never changes size */
-.role-stack { display: inline-grid; vertical-align: bottom; overflow: clip; line-height: 1.5; }
-.role-stack > span { grid-area: 1 / 1; white-space: nowrap; transform: translateY(110%); opacity: 0; transition: none; }
-.role-stack > span[data-on="true"] { transform: none; opacity: 1; transition: transform 0.75s cubic-bezier(0.65, 0, 0.2, 1), opacity 0.4s 0.15s; }
-.role-stack > span[data-on="past"] { transform: translateY(-110%); opacity: 0; transition: transform 0.75s cubic-bezier(0.65, 0, 0.2, 1), opacity 0.4s; }
+/* role line: the caret after the typed words */
+.caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 3px; vertical-align: -0.2em; background: var(--color-aqua); animation: caret 1s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
 
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
-// Renders the Cloudflare Turnstile widget only when a site key is configured (waiting on Jason to create one).
+// Renders the Cloudflare Turnstile widget only when a site key is configured.
 const Turnstile = ({ onToken }) => {
   const box = useRef(null);
   useEffect(() => {

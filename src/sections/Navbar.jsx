@@ -168,7 +168,7 @@ const Navbar = () => {
             transition={{ duration: 0.45, ease: EASE }}
           >
             <a href="#home" className="font-semibold text-[13px] text-white shrink-0">
-              JasonNgDev
+              Jason
             </a>
             <div className="hidden md:block h-3.5 w-px bg-white/10 shrink-0" />
             {/* Desktop: text labels */}

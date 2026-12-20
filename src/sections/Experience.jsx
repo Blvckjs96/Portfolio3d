@@ -6,7 +6,7 @@ import LiquidGlass from "../components/LiquidGlass";
 import { expCard, getStage, setStage, useStage } from "../lib/stage";
 
 const Details = ({ item }) => (
-  <ul className="grid gap-1.5 mt-2.5 leading-snug text-neutral-100 lg:gap-2.5 lg:mt-4">
+  <ul className="grid gap-1.5 mt-2.5 leading-snug text-white lg:gap-2.5 lg:mt-4">
     {item.contents.map((c) => <li key={c} className="text-pretty">{c}</li>)}
   </ul>
 );
@@ -27,7 +27,7 @@ const Experience = () => {
       onPointerDown={(e) => { if (!flat && !e.target.closest("button,a")) from.current = e.clientX; }}
       onKeyDown={(e) => { if (e.key === "ArrowRight") go(year + 1); if (e.key === "ArrowLeft") go(year - 1); }}>
       <div className="chapter-pin">
-        <div className="chapter-text lg:max-w-[14rem]">
+        <div className="chapter-text lg:max-w-[17rem]">
           <h2 id="exp-title" className="chapter-title">My work experience</h2>
           <p className="mt-3 text-neutral-300 text-pretty">Swipe the boxes, or pick a year.</p>
         </div>

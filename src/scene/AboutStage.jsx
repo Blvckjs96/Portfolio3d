@@ -5,7 +5,7 @@ import { LiveFiber, Slab } from "./Glass";
 import Halo from "./Halo";
 import { NODES, drawIcon } from "../lib/icons";
 import photo from "../assets/about/jason.jpg";
-import { AZ, CORE, MONO, TEAL, TEAL_GLOW, faceUniforms, sceneState, studio, useCanvasTexture, power, weight } from "./shared";
+import { AZ, CORE, MONO, TEAL, TEAL_GLOW, faceUniforms, sceneState, studio, useCanvasTexture, power, weight, TEXT } from "./shared";
 
 // the shield stands behind the plane he works in (z = 12): his hands pass in front of it, never through it
 const DESKTOP = { shield: [0.5, 5.3, 10.2], s: 1.29, photo: [4.0, 6.0, 11.4], ps: 1, globe: [4.6, 9.4, 3.2], gs: 2.9 };
@@ -122,7 +122,7 @@ function Photo({ position, scale }) {
     c.beginPath(); c.roundRect(18, 18, w - 36, h - 36, 34); c.clip();
     const k = Math.max(w / img.width, h / img.height); c.drawImage(img, (w - img.width * k) / 2, (h - img.height * k) * 0.25, img.width * k, img.height * k);
     const sh = c.createLinearGradient(0, h * 0.72, 0, h); sh.addColorStop(0, "rgba(3,12,15,0)"); sh.addColorStop(1, "rgba(3,12,15,.8)"); c.fillStyle = sh; c.fillRect(0, 0, w, h);
-    c.font = `500 34px ${MONO}`; c.fillStyle = "#e9fbfc"; c.fillText("Jason Nguyen", 56, h - 64);
+    c.font = `500 34px ${TEXT}`; c.fillStyle = "#e9fbfc"; c.fillText("Jason Nguyen", 56, h - 64);
   }, [img]);
   const tex = useCanvasTexture(696, 888, paint);
   const uniforms = useMemo(() => faceUniforms(PW, PH), []);

@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { LiveFiber, Slab } from "./Glass";
 import { NODES, drawIcon } from "../lib/icons";
-import { AMBER_GLOW, CORE, DISPLAY, MONO, TEAL_GLOW, clamp01, faceUniforms, power, sceneState, shade, useCanvasTexture, weight } from "./shared";
+import { AMBER_GLOW, CORE, DISPLAY, TEAL_GLOW, clamp01, faceUniforms, power, sceneState, shade, useCanvasTexture, weight, TEXT } from "./shared";
 
 const DESKTOP = { gate: [0.1, 7.0, 10.5], s: 1, form: [5.6, 5.0, 12.5] };
 const MOBILE = { gate: [-0.9, 8.0, 11], s: 0.86, form: [-2.7, 0.6, 15] };
@@ -17,7 +17,7 @@ export default function SignalStage({ isMobile }) {
     shade(c, w, h, 0.9);
     drawIcon(c, NODES.security, w / 2 - 92, 92, 184, "#ffffff", 1.35);
     c.textAlign = "center"; c.fillStyle = "#ffffff"; c.font = `600 66px ${DISPLAY}`; c.fillText("Checkpoint", w / 2, 400);
-    c.font = `500 40px ${MONO}`; c.fillText("I approve,", w / 2, 500); c.fillText("then it acts.", w / 2, 556);
+    c.font = `500 40px ${TEXT}`; c.fillText("I approve,", w / 2, 500); c.fillText("then it acts.", w / 2, 556);
   }, []));
   const uniforms = useMemo(() => faceUniforms(W, H), []);
   const at = useMemo(() => ({ gate: new THREE.Vector3(), form: new THREE.Vector3(), calm: new THREE.Color("#b9f4f7"), warm: new THREE.Color("#ffc46b"), k: 0 }), []);

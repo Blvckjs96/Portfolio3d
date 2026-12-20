@@ -108,13 +108,14 @@ export function useCanvasTexture(w, h, paint) {
       g.clearRect(0, 0, w, h); paint(g, w, h); tex.needsUpdate = true;
     };
     draw();
-    document.fonts?.load('600 40px "Funnel Display"').then(() => document.fonts.load('500 40px "Geist Mono"')).then(draw, () => {});
+    if (document.fonts) Promise.all(['600 40px "Space Grotesk"', '500 40px "Inter"', '500 40px "JetBrains Mono"'].map((f) => document.fonts.load(f))).then(draw, () => {});
     return () => { live = false; };
   }, [tex, w, h, paint]);
   return tex;
 }
-export const DISPLAY = '"Funnel Display", system-ui, sans-serif';
-export const MONO = '"Geist Mono", ui-monospace, Menlo, monospace';
+export const DISPLAY = '"Space Grotesk", system-ui, sans-serif';
+export const TEXT = '"Inter", system-ui, sans-serif';
+export const MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
 // Shade under the words on a 3D pane: beams cross behind the pane, never through the text.
 // The soft edge is a shadow cast by a shape off the canvas: Safari has no filter on a 2D canvas.
 export function shade(g, w, h, a = 0.55, rgb = "3,14,18") {

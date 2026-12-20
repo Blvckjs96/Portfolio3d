@@ -5,7 +5,7 @@ import { LiveFiber, Slab } from "./Glass";
 import { NODES, drawIcon } from "../lib/icons";
 import { featuredProjects } from "../constants";
 import { caseRect, setStage, useStage } from "../lib/stage";
-import { CORE, DISPLAY, clamp01, glide, MONO, TEAL_GLOW, faceUniforms, feed, power, traffic, onGlass, sceneState, shade, smooth, useCanvasTexture, weight, wrapText } from "./shared";
+import { CORE, DISPLAY, clamp01, glide, MONO, TEAL_GLOW, faceUniforms, feed, power, traffic, onGlass, sceneState, shade, smooth, useCanvasTexture, weight, wrapText, TEXT } from "./shared";
 
 const W = 4.1, H = 2.9;
 // an arc around him: one screen at each side, the middle one closest
@@ -27,9 +27,9 @@ function Screen({ i, at, small, live, flow }) {
     const rows = wrapText(c, item.title.replace(" System", ""), x, 160, small ? 620 : 560, small ? 112 : 88, 2);
     if (!small) {
       c.font = `500 30px ${MONO}`; c.fillStyle = "#7fe3ea"; c.fillText((i ? item.status : "Flagship").replace("6-week university team", "University team"), x, 160 + rows * 88 - 22);
-      c.font = `400 41px ${DISPLAY}`; c.fillStyle = "#d3e3e6"; wrapText(c, i ? item.summary : "A personal assistant that runs local-first and asks for your approval.", x, 160 + rows * 88 + 50, 590, 52, 4);
+      c.font = `400 41px ${TEXT}`; c.fillStyle = "#d3e3e6"; wrapText(c, i ? item.summary : "A personal assistant that runs local-first and asks for your approval.", x, 160 + rows * 88 + 50, 590, 52, 4);
     }
-    c.font = `600 ${small ? 62 : 42}px ${DISPLAY}`; c.fillStyle = "#63e4ec"; c.fillText("View case  →", x, h - 70);
+    c.font = `600 ${small ? 62 : 42}px ${TEXT}`; c.fillStyle = "#63e4ec"; c.fillText("View case  →", x, h - 70);
   }, [i, item, small]);
   const tex = useCanvasTexture(1024, 724, paint);
   const uniforms = useMemo(() => faceUniforms(W, H), []), back = useCanvasTexture(512, 362, useMemo(() => (c, w, h) => shade(c, w, h, 0.8), [])), dark = useRef();

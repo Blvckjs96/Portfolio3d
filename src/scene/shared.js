@@ -36,17 +36,23 @@ export const STAND = {
 };
 // Experience on a phone, from the top down: heading, the years, all of him, the open box, the buttons. A wider lens, shifted, makes the room:
 // no camera could step back that far in here. top and bottom are where the heading ends and the buttons begin (pixels).
-export const phone = { zoom: 1, shift: 0, front: new THREE.Vector3(), scale: 1, seats: [0, 1, 2, 3].map(() => new THREE.Vector3()), seat: 1 };
+export const phone = { zoom: 1, shift: 0, place: () => 1 };
 export const BOX = { w: 4.5, h: 3.6 };
 export function framePhone({ cam, look, jason }, fov, vw, vh, top, bottom) {
   const p = Math.atan2(cam[1] - look[1], cam[2] - look[2]), away = cam[2] - jason[1], wide = Math.min(vw - 32, 400), row = Math.max(0, Math.min(66, (bottom - top - 480) * 2));
   const at = (y) => Math.tan(Math.atan2(y - cam[1], away) + p), head = top + row + 6, feet = bottom - (wide * BOX.h) / BOX.w - 10;
   const F = (feet - head) / (at(7.7) - at(-0.2)), mid = head + F * at(7.7);
   const put = (out, x, y, d) => { const u = (-(y - mid) / F) * d; return out.set(cam[0] + ((x - vw / 2) / F) * d, cam[1] + u * Math.cos(p) - d * Math.sin(p), cam[2] - u * Math.sin(p) - d * Math.cos(p)); };
-  const near = (cam[1] - 0.2) / (((bottom - mid) / F) * Math.cos(p) + Math.sin(p)); // as far off as it can be without sinking into the floor
+  const deep = (y) => { const k = ((y - mid) / F) * Math.cos(p) + Math.sin(p); return k > 0.01 ? (cam[1] - 0.2) / k : 99; }; // as far off as it can be without sinking into the floor
   phone.zoom = (F * 2 * Math.tan((fov * Math.PI) / 360)) / vh; phone.shift = mid - vh / 2;
-  phone.scale = (wide * near) / (F * BOX.w); put(phone.front, vw / 2, bottom - (wide * BOX.h) / BOX.w / 2, near);
-  phone.seat = ((wide / 4 - 6) * 34) / (F * BOX.w); phone.seats.forEach((v, i) => put(v, vw / 2 + (i - 1.5) * (wide / 4), top + 34, 34));
+  // Where box i is when it is u of the way forward; returns its scale. It goes round him, never across: out to the edge on its side, down along it,
+  // and it only grows once its top is below his feet. While any of it is above them it is further off than he is.
+  const tall = BOX.h / BOX.w, gap = (vw - wide) / 2, tiny = wide / 4 - 6;
+  phone.place = (out, i, side, u) => {
+    const w = tiny + (wide - tiny) * smooth(clamp01((u - 0.55) / 0.45)), high = top + 34 - tiny * tall / 2, y = high + (feet + 10 - high) * smooth(clamp01(u / 0.6)) + (w * tall) / 2;
+    const seat = vw / 2 + (i - 1.5) * (wide / 4), x = seat + (vw / 2 + side * (vw / 2 - gap - w / 2) - seat) * smooth(clamp01(u / 0.35)), d = Math.min(34 - 6 * Math.sin(Math.PI * u), deep(y + (w * tall) / 2));
+    put(out, x, y, d); return (w * d) / (F * BOX.w);
+  };
 }
 export const CORE = new THREE.Vector3(0, 4.7, 0);
 

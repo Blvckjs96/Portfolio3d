@@ -6,7 +6,7 @@ import Icon from "../components/Icon";
 import Alert from "../components/Alert";
 import Turnstile from "../components/Turnstile";
 import { mySocials } from "../constants";
-import { getStage, setStage } from "../lib/stage";
+import { getStage, setStage, speech, useStage } from "../lib/stage";
 
 const TYPES = [
   ["job", "A role / hiring", Briefcase],
@@ -28,6 +28,7 @@ const OFFER = [
 const STEPS = ["You send a brief.", "I read it myself and reply by email.", "We agree scope and price directly. There are no automated quotes."];
 
 const Contact = ({ leadType, onLeadType }) => {
+  const flat = useStage("flat");
   const [token, setToken] = useState("");
   const [formData, setFormData] = useState({ name: "", email: "", company: "", message: "", hp_url: "" });
   const [isSending, setIsSending] = useState(false);
@@ -81,6 +82,9 @@ const Contact = ({ leadType, onLeadType }) => {
       <AnimatePresence>
         {showAlert && <Alert key="contact-alert" type={alertType} text={alertMessage} />}
       </AnimatePresence>
+
+      {/* what he says with the handshake: the scene writes it and keeps it over his head */}
+      {!flat && <p ref={(el) => { speech.el = el; }} className="speech" aria-hidden="true" />}
 
       <div className="chapter-text lg:max-w-[18rem] xl:max-w-[20rem]">
         <h2 id="contact-title" className="chapter-title">Work with me</h2>

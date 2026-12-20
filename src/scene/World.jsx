@@ -12,10 +12,11 @@ import AboutStage from "./AboutStage";
 import TimelineStage from "./TimelineStage";
 import SignalStage from "./SignalStage";
 import Core from "./Core";
-import { AZ, BG, CHAPTERS, STAND, STEP, TEAL, clamp01, hallCube, sceneState, smooth } from "./shared";
+import { AZ, BG, CHAPTERS, STAND, STEP, TEAL, awayFrom, clamp01, hallCube, lap, sceneState } from "./shared";
 
 const ACES = 6; // ToneMappingMode.ACES_FILMIC of postprocessing, which is not a direct dependency
 const UP = new THREE.Vector3(0, 1, 0);
+const PACE = 1 / (STEP * 3.03); // chapters in one of his metres
 const V = () => new THREE.Vector3();
 
 // Phones: lean follows the device when it reports tilt without asking (iOS wants a permission prompt, so it drifts).
@@ -36,9 +37,14 @@ function useTilt() {
 
 function Rig({ isMobile }) {
   const tilt = useTilt();
-  const m = useRef({ spans: CHAPTERS.map(() => [0, 0]), n: 0, card: 352, at: 0 });
+  const m = useRef({ jump: null, shown: [], spans: CHAPTERS.map(() => [0, 0]), n: 0, card: 352, at: 0 });
   const { scene } = useThree();
   const tmp = useMemo(() => ({ cams: CHAPTERS.map(V), looks: CHAPTERS.map(V), cam: V(), look: V() }), []);
+  useEffect(() => {
+    const M = m.current, go = (e) => { const i = CHAPTERS.indexOf(e.target.closest?.('a[href^="#"]')?.hash.slice(1)); if (i >= 0) { M.jump = i; M.jumpAt = null; } }, free = () => { M.jump = null; };
+    document.addEventListener("click", go); window.addEventListener("wheel", free, { passive: true }); window.addEventListener("touchmove", free, { passive: true });
+    return () => { document.removeEventListener("click", go); window.removeEventListener("wheel", free); window.removeEventListener("touchmove", free); document.querySelectorAll("main .chapter, #home").forEach((el) => { el.style.opacity = ""; }); };
+  }, []);
   useFrame((state, dt) => {
     const M = m.current, vh = window.innerHeight, y = window.scrollY, aspect = window.innerWidth / vh;
     if (M.n++ % 45 === 0) {
@@ -52,7 +58,21 @@ function Rig({ isMobile }) {
       const [a, b] = M.spans[i];
       if (y >= a) { target = i; hold = clamp01((y - a) / Math.max(1, b - a)); const next = M.spans[i + 1]; if (next && y > b) target = i + clamp01((y - b) / Math.max(1, next[0] - b)); }
     }
-    sceneState.t = M.snap ? THREE.MathUtils.damp(sceneState.t, target, 4, dt) : target; M.snap = true;
+    // The page only says where to go. He walks there, and the camera, the light and the words keep his pace: nothing arrives before him.
+    const now = state.clock.elapsedTime, N = CHAPTERS.length, step = Math.min(dt, 0.05);
+    if (target !== M.target) { M.target = target; M.still = now; }
+    if (M.jump !== null) M.jumpAt ??= now;
+    if (M.jump !== null && target !== M.jump && now - M.jumpAt > 1.5) M.jump = null; // the page went elsewhere after all
+    const goal = M.jump ?? target, way = (u) => goal - u;
+    if (M.u === undefined) M.u = goal;
+    // the same place has a number on every lap; a long way round becomes the short one, once the page has come to rest or said where it is going
+    if (M.u < 0 || M.u > N - 1 || M.jump !== null || (now - M.still > 0.2 && !sceneState.going)) for (const k of [-N, N]) if (Math.abs(way(M.u + k)) < Math.abs(way(M.u)) - 0.01) { M.u += k; break; }
+    const gap = way(M.u), far = Math.abs(gap), top = (1.45 + 0.85 * clamp01((far - 0.4) * 1.2)) * PACE, grip = 2.8 * PACE, want = Math.sign(gap) * Math.min(top, Math.sqrt(1.5 * grip * far), far * 5);
+    sceneState.v += THREE.MathUtils.clamp(want - sceneState.v, -grip * step, grip * step); M.u += sceneState.v * step;
+    if (far < 0.0015 && Math.abs(sceneState.v) < 0.01) { M.u = goal; sceneState.v = 0; }
+    sceneState.going = far > 0.02 || Math.abs(sceneState.v) > 0.03; sceneState.t = lap(M.u); sceneState.here = lap(Math.round(M.u));
+    // a chapter's words come in as he walks up to them; they never keep a reader waiting for long
+    CHAPTERS.forEach((id, i) => { const on = Math.max(clamp01((0.6 - awayFrom(i)) / 0.3), i === Math.round(target) ? clamp01((now - M.still - 2) * 2) : 0).toFixed(2); if (M.shown[i] !== on) { M.shown[i] = on; const el = document.getElementById(id); if (el) el.style.opacity = on === "1.00" ? "" : on; } });
     sceneState.hold = THREE.MathUtils.damp(sceneState.hold, hold, 4, dt);
 
     const P = STAND[isMobile ? "mobile" : "desktop"], { cams, looks, cam, look } = tmp;
@@ -71,14 +91,14 @@ function Rig({ isMobile }) {
     // an open case study takes one side of the screen; he steps to the other
     M.open = THREE.MathUtils.damp(M.open ?? 0, getStage().project >= 0 ? 1 : 0, 3.2, dt);
     if (isMobile) { cams[2].y -= M.open * 3.4; looks[2].y -= M.open * 3.4; } else { cams[2].x += M.open * 3; looks[2].x += M.open * 3; }
-    const i = Math.min(CHAPTERS.length - 2, Math.floor(sceneState.t)), f = smooth(clamp01(sceneState.t - i)), away = Math.sin(f * Math.PI);
-    cam.copy(cams[i]).lerp(cams[i + 1], f); look.copy(looks[i]).lerp(looks[i + 1], f);
+    const i = Math.floor(sceneState.t) % N, f = sceneState.t % 1, j = (i + 1) % N, away = Math.sin(f * Math.PI) ** 2;
+    cam.copy(cams[i]).lerp(cams[j], f); look.copy(looks[i]).lerp(looks[j], f);
     // between chapters the camera tracks along the ring with him, a little wider and lower, and the near columns sweep past the lens
     cam.z += away * 2.2; cam.y -= away * 1.5; look.y += away * 0.3;
     // inside a chapter it never stops: a slow arc or a push in, always a function of the scroll alone, so scrolling back plays it backwards
-    const h = (sceneState.hold - 0.5) * (1 - away), here = Math.round(sceneState.t);
+    const h = (sceneState.hold - 0.5) * (1 - away), { here } = sceneState;
     cam.x += h * [0, 1.2, 2.6, 1.6, 0][here]; cam.z -= h * [0, 1.3, 0.6, 1.0, 0][here];
-    sceneState.az = AZ[i] + STEP * f;
+    sceneState.az = sceneState.t * STEP;
     const time = state.clock.elapsedTime, lean = !isMobile ? state.pointer : tilt.current ?? { x: Math.sin(time * 0.32) * 0.7, y: Math.sin(time * 0.23) * 0.5 };
     sceneState.px = THREE.MathUtils.damp(sceneState.px, lean.x, 2.2, dt); sceneState.py = THREE.MathUtils.damp(sceneState.py, lean.y, 2.2, dt);
     cam.x += sceneState.px * 0.9; cam.y += sceneState.py * 0.4;

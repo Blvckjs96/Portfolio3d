@@ -43,7 +43,7 @@ function Panel({ i, kind, label, position, rotY, scale, seed, live, hand, flow }
   });
   return (
     <group ref={g} position={position} rotation={[0, rotY, 0]} scale={scale}
-      onPointerOver={(e) => { if (sceneState.t > 0.5) return; e.stopPropagation(); setHover(true); sceneState.focus = g.current.getWorldPosition(m.world.clone()); }}
+      onPointerOver={(e) => { if (sceneState.here) return; e.stopPropagation(); setHover(true); sceneState.focus = g.current.getWorldPosition(m.world.clone()); }}
       onPointerOut={() => { setHover(false); sceneState.focus = null; }}>
       <Slab chapter={0} w={1.8} h={1.25} uniforms={uniforms}>
         <mesh ref={icon} position={[0, 0, 0.12]} raycast={() => null}>
@@ -59,7 +59,7 @@ const LINKS = [[0, 1], [1, 3], [2, 3]]; // box to box, never past his hands
 export default function HeroStage({ isMobile }) {
   const L = isMobile ? MOBILE : DESKTOP, { handR, handL } = sceneState;
   const live = useMemo(() => PANELS.map(() => new THREE.Vector3()), []), flow = useMemo(() => ({ target: 0, lit: 0, head: () => -9 }), []);
-  useFrame(({ clock }) => { Object.assign(flow, traffic(clock.elapsedTime, 4)); if (Math.round(sceneState.t) === 0) sceneState.energy = flow.energy; }, -1);
+  useFrame(({ clock }) => { Object.assign(flow, traffic(clock.elapsedTime, 4)); if (sceneState.here === 0) sceneState.energy = flow.energy; }, -1);
   return (
     <group>
       {PANELS.map((p, i) => <Panel key={p.kind} i={i} {...p} position={L.panels[i]} scale={L.s} live={live[i]} hand={i % 2 ? handL : handR} flow={flow} />)}

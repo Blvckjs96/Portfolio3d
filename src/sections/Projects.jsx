@@ -29,15 +29,15 @@ function CaseStudy({ open, flat }) {
     const d = ref.current;
     if (open < 0) return;
     if (!d.open) d.showModal();
-    const measure = () => { const r = box.current.getBoundingClientRect(); caseRect.current = { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; };
-    measure();
+    const el = (caseRect.el = box.current), measure = () => { caseRect.current = { x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight / 2, w: el.offsetWidth, h: el.offsetHeight }; };
+    measure(); el.style.opacity = caseRect.live ? 0 : 1; // with the 3D on, the words arrive on the glass
     window.addEventListener("resize", measure);
     document.documentElement.style.overflow = "hidden";
     return () => { window.removeEventListener("resize", measure); document.documentElement.style.overflow = ""; };
   }, [open]);
   useEffect(() => {
     if (open >= 0) return;
-    const id = setTimeout(() => ref.current?.open && ref.current.close(), 260); // text leaves first, then the glass
+    const id = setTimeout(() => ref.current?.open && ref.current.close(), caseRect.live ? 560 : 0); // the glass is nearly home
     return () => clearTimeout(id);
   }, [open]);
   return (

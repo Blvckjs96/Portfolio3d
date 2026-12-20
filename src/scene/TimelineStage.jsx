@@ -7,13 +7,13 @@ import { expCard, getStage, setStage } from "../lib/stage";
 import { AZ, BOX, CORE, DISPLAY, MONO, TEAL_GLOW, clamp01, faceUniforms, onGlass, phone, power, sceneState, shade, smooth, useCanvasTexture, weight, wrapText } from "./shared";
 
 // Every year has a seat of its own in a row over the core and always goes back to it. The chosen one comes forward beside him
-// while the one before goes home; a sideways pull trades the two by hand.
-const DESKTOP = { w: 6.9, h: 4.3, text: 620, small: 0.74, front: [0.15, 5.1, 14], seats: [[-6.3, 10.7, -5], [-1.1, 11.3, -6], [4.2, 11.3, -6], [9.4, 10.7, -5]] };
+// while the one before goes home; a sideways pull trades the two by hand. On a wide screen all of it happens behind his hands (he is at z = 12).
+const DESKTOP = { w: 6.9, h: 4.3, text: 620, small: 0.74, big: 1.26, front: [0.95, 4.8, 10.2], seats: [[-6.3, 10.7, -5], [-1.1, 11.3, -6], [4.2, 11.3, -6], [9.4, 10.7, -5]] };
 const MOBILE = { ...BOX, text: 360 }; // where they go: framePhone
 
 function Box({ i, L, live, st }) {
   const item = experiences[i], g = useRef(), txt = useRef(), dark = useRef(), hot = useMemo(() => ({ h: 0, over: false, flash: 0 }), []), tall = L !== DESKTOP;
-  const size = [1024, Math.round((1024 * L.h) / L.w)], back = useCanvasTexture(...size, useMemo(() => (c, w, h) => shade(c, w, h, 0.9), []));
+  const size = [1024, Math.round((1024 * L.h) / L.w)], back = useCanvasTexture(...size, useMemo(() => (c, w, h) => tall ? shade(c, w, h, 0.9) : shade(c, w, h, 0.97, "9,36,44"), [tall]));
   const face = useCanvasTexture(...size, useMemo(() => (c, w) => {
     const k = tall ? 1.35 : 1;
     c.font = `500 ${104 * k}px ${MONO}`; c.fillStyle = "#63e4ec"; c.fillText(item.year, 62, 170 * k);
@@ -24,10 +24,10 @@ function Box({ i, L, live, st }) {
   useFrame(({ clock, camera, size }, dt) => {
     const t = clock.elapsedTime + i * 1.7, o = g.current, D = THREE.MathUtils.damp, w = power(3), n = st.n[i], near = smooth(clamp01(n)), bow = Math.sin(near * Math.PI);
     // forward and home on two different paths, so the two boxes that trade places pass each other and never cut through
-    const side = st.year === i ? 1 : -1, pull = n > 0.5 ? expCard.drag * 1.6 : 0;
+    const side = st.year === i ? 1 : -1, pull = n > 0.5 ? expCard.drag * 1.6 * (L.big ?? 1) : 0;
     hot.x = D(hot.x ?? 0, pull, 14, dt);
     o.position.lerpVectors(tmp.seat, tmp.front, near); o.position.x += bow * side * (tall ? 0 : 1.1) + hot.x; o.position.y += bow * (side > 0 ? -0.6 : 1.5) + Math.sin(t * 0.6) * 0.05 * (1 - near * 0.7);
-    const [small, big] = tall ? [phone.seat, phone.scale] : [L.small, 1]; o.scale.setScalar(small + (big - small) * near); hot.h = D(hot.h, hot.over ? 1 : 0, 8, dt);
+    const [small, big] = tall ? [phone.seat, phone.scale] : [L.small, L.big]; o.scale.setScalar(small + (big - small) * near); hot.h = D(hot.h, hot.over ? 1 : 0, 8, dt);
     o.rotation.set(0.10 * (1 - near), (1 - near) * (1.5 - i) * 0.13, 0);
     // the light arrives, the rim lights up once: this is the one that was chosen
     hot.flash = D(hot.flash, 0, 2.2, dt); if (st.hit === i) { st.hit = -1; hot.flash = 1.3; }

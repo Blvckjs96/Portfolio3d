@@ -1,10 +1,11 @@
 {
-  // Staging only (workers.dev). Production still runs on Render.
-  "name": "staging",
-  "workers_dev": true,
+  // Production: jasonngdev.com. Staging: `wrangler deploy --env staging` -> staging.jasonngdev.workers.dev.
+  "name": "jasonngdev",
+  "workers_dev": false,
   "preview_urls": false,
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "jasonngdev.com", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page",
@@ -16,7 +17,21 @@
       "database_name": "portfolio-leads",
       "database_id": "0f0d9314-7c5d-4023-bb66-0a72a91ae2f6"
     }
-  ]
-  // Secrets, set with `wrangler secret put` (never commit values):
+  ],
+  "env": {
+    "staging": {
+      "name": "staging",
+      "workers_dev": true,
+      "routes": [],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "portfolio-leads-staging",
+          "database_id": "1ba7a2a9-46bb-4135-af05-94a8c094447e"
+        }
+      ]
+    }
+  }
+  // Secrets per environment, set with `wrangler secret put [--env staging]` (never commit values):
   //   ADMIN_SECRET, CONTACT_TO_EMAIL, CONTACT_FROM_EMAIL, RESEND_API_KEY, TURNSTILE_SECRET
 }

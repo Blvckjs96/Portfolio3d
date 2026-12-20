@@ -1,24 +1,26 @@
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { motion, useInView } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import LiquidGlass from "./LiquidGlass";
 import Icon from "./Icon";
 
 const ROLES = ["agent harnesses", "RAG systems", "full-stack AI products"];
 
-// All roles stack in one grid cell, so the box is as wide as the longest and never shifts the layout.
-const RoleMorph = () => {
-  const [i, setI] = useState(0);
+// Typed and erased a letter at a time. It has a line to itself, so its width never moves anything else. Off screen it rests: the scene needs the frames.
+const RoleTyping = () => {
+  const [{ i, n, back }, set] = useState({ i: 0, n: 0, back: false });
+  const line = useRef(null), seen = useInView(line);
   useEffect(() => {
-    const id = setInterval(() => setI((n) => (n + 1) % ROLES.length), 2600);
-    return () => clearInterval(id);
-  }, []);
+    if (!seen) return;
+    const full = n === ROLES[i].length;
+    const next = back ? (n ? { i, n: n - 1, back } : { i: (i + 1) % ROLES.length, n: 0, back: false }) : full ? { i, n, back: true } : { i, n: n + 1, back };
+    const id = setTimeout(() => set(next), back ? (n ? 35 : 350) : full ? 1800 : 75);
+    return () => clearTimeout(id);
+  }, [i, n, back, seen]);
   return (
-    <p className="mt-2 text-sm font-mono text-neutral-300 lg:mt-5 lg:text-base xl:text-xl" aria-live="off">
-      <span className="leading-[1.5]">I build </span>
-      <span className="role-stack text-aqua">
-        {ROLES.map((r, k) => <span key={r} data-on={k === i ? "true" : k === (i + ROLES.length - 1) % ROLES.length ? "past" : "next"} aria-hidden={k !== i}>{r}</span>)}
-      </span>
+    <p ref={line} className="mt-2 text-sm leading-[1.5] whitespace-nowrap font-mono text-neutral-300 lg:mt-5 lg:text-base xl:text-xl">
+      <span className="sr-only">I build {ROLES.join(", ")}</span>
+      <span aria-hidden="true">I build <span className="text-aqua">{ROLES[i].slice(0, n)}</span>{seen && <span className="caret" />}</span>
     </p>
   );
 };
@@ -39,7 +41,7 @@ const HeroText = () => (
       <Reveal as="h1" delay={0.25} className="text-[1.6rem] font-semibold leading-[1.08] tracking-tight text-balance lg:mt-5 lg:text-4xl xl:text-5xl">
         Full-stack developer building AI that <span className="text-aqua">asks before it acts.</span>
       </Reveal>
-      <Reveal as="div" delay={0.4}><RoleMorph /></Reveal>
+      <Reveal as="div" delay={0.4}><RoleTyping /></Reveal>
       <Reveal delay={0.55} className="mt-2 text-[0.82rem] leading-snug lg:leading-normal text-neutral-300 text-pretty lg:mt-5 lg:text-base">
         A strong model needs a strong harness. I build the layer that orchestrates it, checks its work and asks a person to approve, so the model can do more while people stay in charge.
       </Reveal>

@@ -1,11 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ScanFace, Utensils, Workflow, X } from "lucide-react";
+import { Atom, ScanFace, Utensils, Workflow, X } from "lucide-react";
 import { featuredProjects } from "../constants";
 import Icon from "../components/Icon";
 import LiquidGlass from "../components/LiquidGlass";
 import { caseRect, setStage, useStage } from "../lib/stage";
 
-const ICONS = [Workflow, ScanFace, Utensils];
+const ICONS = [Workflow, ScanFace, Atom, Utensils];
+
+// phones show the names four to a page
+const PAGES = featuredProjects.reduce((all, p, i) => (i % 4 ? all.at(-1).push(p) : all.push([p]), all), []);
 
 const Points = ({ p }) => (
   <ul className="grid gap-3 mt-5 text-neutral-200 md:grid-cols-2 md:gap-x-8">
@@ -63,23 +66,34 @@ function CaseStudy({ open, flat }) {
 
 const Projects = () => {
   const open = useStage("project"), flat = useStage("flat");
+  const [page, setPage] = useState(0);
   return (
     <section id="projects" className="chapter" aria-labelledby="projects-title">
       <div className="chapter-pin">
         <div className="chapter-text lg:max-w-[15rem]">
           <h2 id="projects-title" className="chapter-title">Projects</h2>
-          <p className="mt-3 text-neutral-300 text-pretty">Three systems. Pick one and I'll bring it forward.</p>
+          <p className="mt-3 text-neutral-300 text-pretty">{featuredProjects.length} systems. Pick one and I'll bring it forward.</p>
         </div>
-        <ul className="chapter-picks" data-flat={flat}>
-          {featuredProjects.map((p, i) => (
-            <li key={p.id}>
-              <LiquidGlass as="button" type="button" radius={999} blur={12} className="pick" aria-haspopup="dialog" onClick={() => setStage({ project: i })}>
-                <Icon icon={ICONS[i]} size={18} /><span>{p.title.replace(" POS System", "")}</span>
-              </LiquidGlass>
-              {flat && <p className="mt-2 text-sm text-neutral-300">{p.summary}</p>}
-            </li>
-          ))}
-        </ul>
+        <div className="names" data-flat={flat}>
+          <div className="name-pages" onScroll={(e) => setPage(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
+            {PAGES.map((list, n) => (
+              <ul key={n} className="name-page">
+                {list.map((p) => {
+                  const i = featuredProjects.indexOf(p);
+                  return (
+                    <li key={p.id}>
+                      <LiquidGlass as="button" type="button" radius={999} blur={12} className="pick" aria-haspopup="dialog" onClick={() => setStage({ project: i })}>
+                        <Icon icon={ICONS[i]} size={18} /><span>{p.title.replace(/ (POS System|Interactive)$/, "")}</span>
+                      </LiquidGlass>
+                      {flat && <p className="mt-2 text-sm text-neutral-300">{p.summary}</p>}
+                    </li>
+                  );
+                })}
+              </ul>
+            ))}
+          </div>
+          {PAGES.length > 1 && !flat && <div className="name-dots" aria-hidden="true">{PAGES.map((_, n) => <span key={n} data-on={n === page} />)}</div>}
+        </div>
       </div>
       <CaseStudy open={open} flat={flat} />
     </section>

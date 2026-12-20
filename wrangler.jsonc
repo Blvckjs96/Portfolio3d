@@ -1,6 +1,6 @@
 {
   // Staging only (workers.dev). Production still runs on Render.
-  "name": "jasonngdev-staging",
+  "name": "staging",
   "workers_dev": true,
   "preview_urls": false,
   "main": "worker/index.js",

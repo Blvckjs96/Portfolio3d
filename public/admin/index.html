@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Leads · admin</title>
+<style>
+  :root { --bg:#101314; --surface:#171b1d; --line:#2a3033; --text:#f2f4f5; --muted:#9aa4a8; --teal:#33c2cc; --amber:#f5a524; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .muted { color: var(--muted); }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  form { display:flex; gap:8px; margin: 16px 0; }
+  input { flex:1; background:var(--surface); border:1px solid var(--line); color:var(--text); padding:10px 12px; border-radius:6px; font:inherit; }
+  button { background:var(--surface); border:1px solid var(--line); color:var(--text); padding:8px 12px; border-radius:6px; font:inherit; cursor:pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+  button.approve { border-color: var(--amber); color: var(--amber); }
+  .lead { background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin: 12px 0; }
+  .lead header { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:baseline; justify-content:space-between; }
+  .lead p { white-space: pre-wrap; margin: 10px 0; overflow-wrap: anywhere; }
+  .tag { border:1px solid var(--line); border-radius:4px; padding:1px 6px; font-size:12px; }
+  .tag.new { color: var(--teal); border-color: var(--teal); }
+  .tag.approved { color: var(--amber); border-color: var(--amber); }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; }
+  #err { color:#ff8a80; min-height: 1.5em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Leads</h1>
+  <p class="muted">Messages wait here. Nothing is sent to a visitor from this page.</p>
+  <form id="login">
+    <input id="secret" type="password" autocomplete="off" placeholder="Admin secret" aria-label="Admin secret" required />
+    <button type="submit">Load leads</button>
+  </form>
+  <div id="err" role="alert"></div>
+  <div id="list"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const STATUSES = ["new", "approved", "replied", "archived"];
+let secret = sessionStorage.getItem("admin_secret") || "";
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { authorization: "Bearer " + secret, "content-type": "application/json" } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Request failed (" + res.status + ")");
+  return data;
+}
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  kids.forEach((k) => n.append(k));
+  return n;
+};
+
+async function load() {
+  $("err").textContent = "";
+  try {
+    const { leads } = await api("/api/admin/leads");
+    sessionStorage.setItem("admin_secret", secret);
+    render(leads);
+  } catch (e) {
+    sessionStorage.removeItem("admin_secret");
+    $("list").replaceChildren();
+    $("err").textContent = e.message;
+  }
+}
+
+function render(leads) {
+  if (!leads.length) { $("list").replaceChildren(el("p", { className: "muted", textContent: "No leads yet." })); return; }
+  $("list").replaceChildren(...leads.map((l) => {
+    const actions = el("div", { className: "actions" });
+    STATUSES.filter((s) => s !== l.status).forEach((s) => {
+      actions.append(el("button", {
+        className: s === "approved" ? "approve" : "", textContent: "Mark " + s,
+        onclick: async () => { try { await api("/api/admin/leads/" + l.id, { method: "PATCH", body: JSON.stringify({ status: s }) }); load(); } catch (e) { $("err").textContent = e.message; } },
+      }));
+    });
+    return el("article", { className: "lead" },
+      el("header", {},
+        el("strong", { textContent: l.name }),
+        el("span", { className: "tag " + l.status, textContent: l.status }),
+      ),
+      el("div", { className: "muted mono", textContent: [l.email, l.company, l.lead_type, l.created_at, "notify: " + l.notify_status].filter(Boolean).join(" · ") }),
+      el("p", { textContent: l.message }),
+      l.ai_draft ? el("p", { className: "muted", textContent: "AI draft (not sent): " + l.ai_draft }) : "",
+      actions,
+    );
+  }));
+}
+
+$("login").addEventListener("submit", (e) => { e.preventDefault(); secret = $("secret").value; load(); });
+if (secret) load();
+</script>
+</body>
+</html>

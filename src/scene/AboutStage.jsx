@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { LiveFiber, Slab } from "./Glass";
+import { Beam, Slab } from "./Glass";
 import Halo from "./Halo";
 import { NODES, drawIcon } from "../lib/icons";
 import photo from "../assets/about/jason.jpg";
-import { AZ, CORE, MONO, TEAL, TEAL_GLOW, faceUniforms, sceneState, studio, useCanvasTexture, power, weight, TEXT } from "./shared";
+import { MONO, TEAL, TEAL_GLOW, faceUniforms, feed, sceneState, traffic, studio, useCanvasTexture, power, weight, TEXT } from "./shared";
 
 // the shield stands behind the plane he works in (z = 12): his hands pass in front of it, never through it
 const DESKTOP = { shield: [0.5, 5.3, 10.2], s: 1.29, photo: [4.0, 6.0, 11.4], ps: 1, globe: [4.6, 9.4, 3.2], gs: 2.9 };
@@ -19,7 +19,7 @@ const outline = (k) => {
   s.bezierCurveTo(-0.75 * k, 1.1 * k, -0.4 * k, 1.2 * k, 0, 1.42 * k);
   return s;
 };
-function Shield({ position, scale }) {
+function Shield({ position, scale, flow }) {
   const g = useRef(), mats = useRef([]);
   const { plate, lines, check } = useMemo(() => {
     const plate = new THREE.ExtrudeGeometry(outline(1.16), { depth: 0.1, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 5, curveSegments: 40 }); plate.center();
@@ -39,6 +39,7 @@ function Shield({ position, scale }) {
       <mesh geometry={plate} layers={1} raycast={() => null}><meshPhysicalMaterial color="#e6feff" transmission={1} thickness={0.7} roughness={0.05} ior={1.4} dispersion={4} envMap={studio()} envMapIntensity={0.45} specularIntensity={0.3} /></mesh>
       {[...lines, check].map((geo, i) => <mesh key={i} geometry={geo} position={[0, i === 5 ? 0.03 : 0, 0.14]} raycast={() => null}><meshBasicMaterial ref={(el) => (mats.current[i] = el)} color={TEAL_GLOW} toneMapped={false} /></mesh>)}
       <Halo color={TEAL} size={3.4} opacity={0.22} position={[0, 0, -0.3]} />
+      <Beam w={2.5} h={2.9} seed={2} drive={(u) => feed(u, flow, 0, 1)} />
     </group>
   );
 }
@@ -113,7 +114,7 @@ function Globe({ position, scale }) {
 
 // ---- his real photo behind glass ----------------------------------------------------------------------------
 const PW = 2.9, PH = 3.7;
-function Photo({ position, scale }) {
+function Photo({ position, scale, flow }) {
   const g = useRef(), pic = useRef();
   const [img, setImg] = useState(null);
   useEffect(() => { const i = new Image(); i.onload = () => setImg(i); i.src = photo; return () => { i.onload = null; }; }, []);
@@ -134,27 +135,20 @@ function Photo({ position, scale }) {
   return (
     <group ref={g} position={position}>
       <Slab chapter={1} w={PW} h={PH} uniforms={uniforms}><mesh ref={pic} position={[0, 0, 0.074]} raycast={() => null}><planeGeometry args={[PW - 0.1, PH - 0.1]} /><meshBasicMaterial map={tex} color="#c8d2d4" transparent depthWrite={false} /></mesh></Slab>
+      <Beam w={PW} h={PH} seed={5} drive={(u) => feed(u, flow, 1, 1)} />
     </group>
   );
 }
 
-// Light runs from the core to the shield to the photo: a system, its guard, and the person in charge of both.
+// The core projects the guard, then the person in charge: the shield first, then the photo.
 export default function AboutStage({ isMobile }) {
-  const L = isMobile ? MOBILE : DESKTOP;
-  const at = useMemo(() => [L.shield, L.photo, L.globe].map((p) => new THREE.Vector3(...p).applyAxisAngle(new THREE.Vector3(0, 1, 0), AZ[1])), [L]);
-  const beat = useMemo(() => ({ s: 0 }), []);
-  useFrame(({ clock }) => { beat.s = clock.elapsedTime % 5.4; if (sceneState.here === 1) sceneState.energy = Math.max(0, Math.sin(beat.s * 1.16)) * 0.6; });
-  const link = (from) => (u) => { u.head.value = (beat.s - from) / 1.2; u.tint.value.copy(TEAL_GLOW).multiplyScalar(0.8 * weight(1)); };
+  const L = isMobile ? MOBILE : DESKTOP, flow = useMemo(() => ({ target: 0, on: 0, head: 2 }), []);
+  useFrame(({ clock }) => { Object.assign(flow, traffic(clock.elapsedTime, 2)); if (sceneState.here === 1) sceneState.energy = flow.energy; }, -1);
   return (
     <group>
       <Globe position={L.globe} scale={L.gs} />
-      <Shield position={L.shield} scale={L.s} />
-      <Photo position={L.photo} scale={L.ps} />
-      <group rotation={[0, -AZ[1], 0]}>
-        <LiveFiber from={CORE} to={at[0]} lift={-0.8} back={0} width={0.24} drive={link(1.2)} />
-        <LiveFiber from={at[0]} to={at[1]} lift={-1.2} back={0} width={0.2} drive={link(2.4)} />
-        <LiveFiber from={CORE} to={at[2]} lift={0.4} back={0} width={0.2} drive={link(0)} />
-      </group>
+      <Shield position={L.shield} scale={L.s} flow={flow} />
+      <Photo position={L.photo} scale={L.ps} flow={flow} />
     </group>
   );
 }

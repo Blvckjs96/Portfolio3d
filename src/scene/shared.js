@@ -59,6 +59,7 @@ export const CORE = new THREE.Vector3(0, 4.7, 0);
 // Shared mutable state, written by the camera rig and the gestures, read inside useFrame loops.
 export const sceneState = {
   t: 0, v: 0, here: 0, going: false, // where he is on the ring (0 … 5, chapter by chapter), how fast, the nearest chapter, on his way or not
+  dir: 0, facing: 1, // which way along the ring he is sent, and how far he has turned that way (0 … 1)
   hold: 0, az: 0, approve: -1, focus: null, point: null, flash: 0,
   px: 0, py: 0, // where the visitor leans: mouse on desktop, tilt or a slow drift on phones; always damped
   energy: 0, // how hard the core is working
@@ -73,18 +74,15 @@ export const power = (i) => 0.22 + 0.78 * weight(i);
 // what the hall looks like from the core, filmed once (Probe in World); every polished thing reflects it
 export const hallCube = { value: null };
 
-// Data runs from the boxes into the core, the core works, a signal leaves for one box. Seconds into the round for n boxes:
-const ROUND = 5.4;
+// The core gathers light and projects one of n boxes after another; a choice (only) is projected at once. Seconds into the round:
+const ROUND = 4.6;
 export function traffic(time, n, only = -1) {
-  const round = Math.floor(time / ROUND), s = time - round * ROUND, target = only >= 0 ? only : (round * 3 + 1) % n;
-  return { target, energy: smooth(clamp01((s - 0.9) / 0.9)) * (1 - smooth(clamp01((s - 2.5) / 1.2))), lit: smooth(clamp01((s - 3.4) / 0.3)) * (1 - smooth(clamp01((s - 4) / 1.2))),
-    head: (i) => (i === target ? 1 - (s - 2.4) / 1.1 : (s - i * 0.16) / 1.4) }; // 0 at the box, 1 at the core
+  const round = Math.floor(time / ROUND), chosen = only >= 0, s = chosen ? time + 0.8 : time - round * ROUND, end = 1 - smooth(clamp01((s - (chosen ? 1.5 : 3.5)) / 0.9));
+  return { target: chosen ? only : (round * 3 + 1) % n, energy: 0.12 + 0.88 * smooth(clamp01(s / 0.8)) * (1 - smooth(clamp01((s - 1.2) / 1.6))), on: smooth(clamp01((s - 0.75) / 0.2)) * end, head: (s - 0.8) / 0.55, lit: smooth(clamp01((s - 1.3) / 0.3)) * end };
 }
-
-// one box's line to the core, driven by the traffic above
+// one box's beam, driven by the traffic above
 export function feed(u, flow, i, chapter) {
-  u.head.value = flow.head(i); u.way.value = flow.target === i ? -1 : 1; u.boost.value = flow.energy * 0.6;
-  u.tint.value.copy(TEAL_GLOW).multiplyScalar(0.94 * weight(chapter));
+  const mine = flow.target === i; u.show.value = weight(chapter); u.on.value = mine ? flow.on : 0; u.head.value = mine ? flow.head : 2;
 }
 
 export const glide = (x) => x * x * x * (x * (x * 6 - 15) + 10); // starts and ends at rest, without a jolt

@@ -71,7 +71,9 @@ function Rig({ isMobile }) {
     if (M.u === undefined) M.u = goal;
     // the same place has a number on every lap; a long way round becomes the short one, once the page has come to rest or said where it is going
     if (M.u < 0 || M.u > N - 1 || M.jump !== null || (now - M.still > 0.2 && !sceneState.going)) for (const k of [-N, N]) if (Math.abs(way(M.u + k)) < Math.abs(way(M.u)) - 0.01) { M.u += k; break; }
-    const gap = way(M.u), far = Math.abs(gap), top = (1.45 + 0.85 * clamp01((far - 0.4) * 1.2)) * PACE, grip = 2.8 * PACE, want = Math.sign(gap) * Math.min(top, Math.sqrt(1.5 * grip * far), far * 5);
+    const gap = way(M.u), far = Math.abs(gap), top = (1.45 + 0.85 * clamp01((far - 0.4) * 1.2)) * PACE, grip = 2.8 * PACE;
+    sceneState.dir = far > 0.15 ? Math.sign(gap) : 0; // sent the other way he brakes, turns round step by step, and only then walks
+    const want = Math.sign(gap) * Math.min(top * (sceneState.dir ? sceneState.facing : 1), Math.sqrt(1.5 * grip * far), far * 5);
     sceneState.v += THREE.MathUtils.clamp(want - sceneState.v, -grip * step, grip * step); M.u += sceneState.v * step;
     if (far < 0.0015 && Math.abs(sceneState.v) < 0.01) { M.u = goal; sceneState.v = 0; }
     sceneState.going = far > 0.02 || Math.abs(sceneState.v) > 0.03; sceneState.t = lap(M.u); sceneState.here = lap(Math.round(M.u));

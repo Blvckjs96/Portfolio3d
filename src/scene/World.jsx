@@ -51,8 +51,9 @@ function Rig({ isMobile }) {
       M.spans = CHAPTERS.map((id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return r ? [r.top + y, Math.max(r.top + y, r.bottom + y - vh)] : [1e6, 1e6]; });
       const card = document.querySelector("#home > *");
       const pin = document.querySelector("#experience .chapter-pin"), [head, picks] = pin?.children ?? [];
-      if (isMobile && picks) framePhone(STAND.mobile[3], state.camera.fov, window.innerWidth, vh, head.offsetTop + head.offsetHeight, picks.offsetTop - 12);
-      if (card) M.card = card.offsetHeight + parseFloat(getComputedStyle(card).marginTop);
+      if (isMobile && picks) framePhone(STAND.mobile[3], state.camera.fov, window.innerWidth, vh, head.offsetTop + head.offsetHeight, picks.offsetTop - 18);
+      M.notch = head ? Math.max(0, head.offsetTop - 84) / vh : 0; // how much of the screen a Dynamic Island takes: the words start 84px down without one
+      if (card) M.card = card.offsetTop + card.offsetHeight;
     }
     // a chapter holds still while its page is pinned; the camera travels during the screen in between
     let target = 0, hold = 0;
@@ -88,7 +89,7 @@ function Rig({ isMobile }) {
       const free = Math.max(0.3, 1 - M.card / vh), D = Math.min(19, Math.max(9.6 / free, 6.6 / aspect) / 1.041), y0 = 5.2 + (1 - free) * 0.5206 * D;
       looks[0].y = y0; cams[0].y = y0 + 0.7; cams[0].z = looks[0].z + D;
       // short phones: let the scene sink a little, the heading needs the top
-      const s = Math.min(1.6, Math.max(0, aspect - 0.462) * 13); for (const i of [2, 4]) { cams[i].y += s; looks[i].y += s; }
+      const s = Math.min(1.6, Math.max(0, aspect - 0.462) * 13); for (const i of [2, 4]) { cams[i].sub(looks[i]).multiplyScalar(1 + M.notch * 1.6).add(looks[i]); const d = s + M.notch * 9; cams[i].y += d; looks[i].y += d; }
       cams[3].fromArray(P[3].cam); // framePhone counts on it
     }
     // an open case study takes one side of the screen; he steps to the other
@@ -99,7 +100,7 @@ function Rig({ isMobile }) {
     // between chapters the camera tracks along the ring with him, a little wider and lower, and the near columns sweep past the lens
     cam.z += away * 2.2; cam.y -= away * 1.5; look.y += away * 0.3;
     // inside a chapter it never stops: a slow arc or a push in, always a function of the scroll alone, so scrolling back plays it backwards
-    const lens = isMobile ? smooth(clamp01(1 - awayFrom(3))) : 0, calm = 1 - lens * 0.8, h = (sceneState.hold - 0.5) * (1 - away) * calm, { here } = sceneState;
+    const lens = isMobile ? smooth(clamp01(1 - awayFrom(3))) : 0, calm = 1 - lens * 0.95, h = (sceneState.hold - 0.5) * (1 - away) * calm, { here } = sceneState;
     cam.x += h * [0, 1.2, 2.6, 1.6, 0][here]; cam.z -= h * [0, 1.3, 0.6, 1.0, 0][here];
     sceneState.az = sceneState.t * STEP;
     const time = state.clock.elapsedTime, lean = !isMobile ? state.pointer : tilt.current ?? { x: Math.sin(time * 0.32) * 0.7, y: Math.sin(time * 0.23) * 0.5 };

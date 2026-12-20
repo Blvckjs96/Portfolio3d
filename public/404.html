@@ -6,9 +6,12 @@
 <meta name="robots" content="noindex" />
 <title>Page not found · Jason Nguyen</title>
 <style>
-  body { margin:0; min-height:100dvh; display:grid; place-items:center; background:#101314; color:#f2f4f5; font:16px/1.6 system-ui, sans-serif; text-align:center; padding:24px; }
-  .mono { font-family: ui-monospace, Menlo, monospace; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:#33c2cc; }
-  h1 { font-size: clamp(28px, 6vw, 44px); margin: 8px 0 12px; }
+  @font-face { font-family:"Space Grotesk"; src:url("/fonts/space-grotesk-600.woff2") format("woff2"); font-weight:600; font-display:swap; }
+  @font-face { font-family:"Inter"; src:url("/fonts/inter-400-600.woff2") format("woff2"); font-weight:400 600; font-display:swap; }
+  @font-face { font-family:"JetBrains Mono"; src:url("/fonts/jetbrains-mono-500.woff2") format("woff2"); font-weight:400 500; font-display:swap; }
+  body { margin:0; min-height:100dvh; display:grid; place-items:center; background:#101314; color:#f2f4f5; font:16px/1.6 Inter, system-ui, sans-serif; text-align:center; padding:24px; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:#33c2cc; }
+  h1 { font-family:"Space Grotesk", system-ui, sans-serif; font-weight:600; font-size: clamp(28px, 6vw, 44px); margin: 8px 0 12px; }
   p { color:#9aa4a8; max-width: 38ch; margin: 0 auto 24px; }
   a { display:inline-block; padding:10px 18px; border-radius:6px; border:1px solid #33c2cc; color:#f2f4f5; text-decoration:none; }
   a:hover { background:#33c2cc22; }

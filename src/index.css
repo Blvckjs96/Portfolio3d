@@ -1,7 +1,14 @@
 /* stylelint-disable at-rule-no-unknown */
-@import url("https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300..800&family=Geist+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
 /* stylelint-enable at-rule-no-unknown */
+/* Our own files (SIL OFL 1.1, public/licenses/fonts.txt), latin only, just the weights in use. The "Fallback" faces
+   are system fonts stretched to the same width and line, so nothing moves when the real ones arrive. */
+@font-face { font-family: "Space Grotesk"; src: url("/fonts/space-grotesk-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/fonts/inter-400-600.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-500.woff2") format("woff2"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "Space Grotesk Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"); font-weight: 600; size-adjust: 101.8%; ascent-override: 96.7%; descent-override: 28.7%; line-gap-override: 0%; }
+@font-face { font-family: "Inter Fallback"; src: local("Arial"), local("ArialMT"), local("Roboto"); font-weight: 400 600; size-adjust: 106.9%; ascent-override: 90.6%; descent-override: 22.6%; line-gap-override: 0%; }
+@font-face { font-family: "JetBrains Mono Fallback"; src: local("Courier New"), local("CourierNewPSMT"), local("Droid Sans Mono"); font-weight: 400 500; ascent-override: 102%; descent-override: 30%; line-gap-override: 0%; }
 @theme {
   --color-primary: #101314;
   --color-midnight: #0c0f10;
@@ -10,7 +17,9 @@
   --color-storm: #252b2e;
   /* Human in the Loop: teal = AI / system, amber = Jason's approval. Amber is never decoration. */
   --color-amber: #f5a524;
-  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-sans: "Inter", "Inter Fallback", system-ui, sans-serif; /* text, form, buttons, nav */
+  --font-display: "Space Grotesk", "Space Grotesk Fallback", system-ui, sans-serif; /* headings */
+  --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace; /* years, tech labels, numbers */
   --color-aqua: #33c2cc;
   --color-mint: #57db96;
   --color-teal: #0c8a99;
@@ -53,11 +62,13 @@
 }
 body {
   background: #05090c;
-  font-family: "Funnel Display", sans-serif;
+  font-family: var(--font-sans);
   color: white;
   scroll-behavior: smooth;
   overflow-x: clip; /* not hidden: an open case study locks <html>, and body would become a scroller and drop the pinned chapters */
 }
+
+@layer base { h1, h2, h3 { font-family: var(--font-display); } }
 
 .c-space {
   @apply sm:px-10 px-5 lg:px-15;
@@ -94,7 +105,7 @@ main { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .pick:focus-visible { outline: 2px solid var(--color-aqua); outline-offset: 3px; }
 .pick[data-on="true"] .lg-body { box-shadow: inset 0 0 0 1.5px var(--color-aqua), 0 0 24px -8px var(--color-aqua); }
 .exp { touch-action: pan-y; user-select: none; }
-.exp-card { position: fixed; left: 0; top: 0; z-index: 1; width: 350px; height: 280px; padding: 0.9rem 1rem; overflow: hidden; border-radius: 1rem; font-size: 0.84rem; visibility: hidden; transform-origin: 0 0; pointer-events: none; } /* no fill: the pane behind the words is dark enough, and one up here would veil his hand and the rim */
+.exp-card { position: fixed; left: 0; top: 0; z-index: 1; width: 350px; height: 280px; padding: 0.9rem 1rem; overflow: hidden; border-radius: 1rem; font-size: 0.8rem; visibility: hidden; transform-origin: 0 0; pointer-events: none; } /* no fill: the pane behind the words is dark enough, and one up here would veil his hand and the rim */
 .exp-card button { pointer-events: auto; }
 /* short phones: the room goes to him */
 @media (max-width: 1023px) and (max-height: 760px) { .exp .chapter-text p { display: none; } .exp .pick { font-size: 0.84rem; } .exp .pick .lg-content { padding: 0.45rem 0.75rem; } }

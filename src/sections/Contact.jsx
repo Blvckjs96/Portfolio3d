@@ -90,9 +90,9 @@ const Contact = ({ leadType, onLeadType }) => {
         <h2 id="contact-title" className="chapter-title">Work with me</h2>
         <p className="mt-3 text-neutral-200 text-pretty">I take freelance full-stack projects and I'm open to full-time roles. Remote, from Texas.</p>
         <div className="contact-more">
-          <h3 className="mt-5 font-medium text-aqua">What I build</h3>
+          <h3 className="mt-5 font-semibold text-aqua">What I build</h3>
           <ul className="grid gap-2 mt-2 text-sm text-neutral-300">{OFFER.map((o) => <li key={o} className="text-pretty">{o}</li>)}</ul>
-          <h3 className="mt-5 font-medium text-aqua">How it works</h3>
+          <h3 className="mt-5 font-semibold text-aqua">How it works</h3>
           <ol className="grid gap-1.5 pl-4 mt-2 text-sm list-decimal text-neutral-300">{STEPS.map((o) => <li key={o} className="text-pretty">{o}</li>)}</ol>
         </div>
         <div className="flex gap-5 mt-5 text-sm">

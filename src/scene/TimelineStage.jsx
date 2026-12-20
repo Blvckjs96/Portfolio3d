@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { LiveFiber, Slab } from "./Glass";
 import { experiences } from "../constants";
 import { expCard, getStage, setStage } from "../lib/stage";
-import { AZ, STAND, BOX, CORE, DISPLAY, MONO, TEAL_GLOW, clamp01, faceUniforms, onGlass, phone, power, sceneState, shade, smooth, useCanvasTexture, weight, wrapText } from "./shared";
+import { AZ, STAND, BOX, CORE, DISPLAY, MONO, TEAL_GLOW, clamp01, faceUniforms, onGlass, phone, power, sceneState, shade, smooth, useCanvasTexture, weight, wrapText, TEXT } from "./shared";
 
 // Every year has a seat of its own in a row over the core and always goes back to it. The chosen one comes forward beside him
 // while the one before goes home; a sideways pull trades the two by hand. On a wide screen all of it happens behind his hands (he is at z = 12).
@@ -21,7 +21,7 @@ function Box({ i, L, live, st }) {
     const k = tall ? 1.35 : 1;
     c.font = `500 ${104 * k}px ${MONO}`; c.fillStyle = "#63e4ec"; c.fillText(item.year, 62, 170 * k);
     c.font = `600 ${76 * k}px ${DISPLAY}`; c.fillStyle = "#f4fbfc"; const n = wrapText(c, item.short, 62, 290 * k, w - 120, 80 * k, 3);
-    c.font = `400 ${58 * k}px ${DISPLAY}`; c.fillStyle = "#b9e4e8"; wrapText(c, item.job, 62, (290 + n * 80 + 14) * k, w - 120, 62 * k, 2);
+    c.font = `400 ${58 * k}px ${TEXT}`; c.fillStyle = "#b9e4e8"; wrapText(c, item.job, 62, (290 + n * 80 + 14) * k, w - 120, 62 * k, 2);
   }, [item, tall]));
   const uniforms = useMemo(() => faceUniforms(L.w, L.h), [L]), tmp = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Vector3(), ...(!tall && { seat: new THREE.Vector3(...L.seats[i]), front: new THREE.Vector3(...L.front) }) }), [L, i, tall]);
   const square = useMemo(() => squareTo(STAND[tall ? "mobile" : "desktop"][3]), [tall]);

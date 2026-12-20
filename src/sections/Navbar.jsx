@@ -1,13 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { FolderOpen, User, Mail, History, Menu, X } from "lucide-react";
+import { CodeXml, User, Mail, BriefcaseBusiness, Menu, X } from "lucide-react";
 import LiquidGlass from "../components/LiquidGlass";
 import AnimatedIcon from "../components/Icon";
 
 const NAV_LINKS = [
   { label: "About", href: "#about", section: "about", Icon: User },
-  { label: "Projects", href: "#projects", section: "projects", Icon: FolderOpen },
-  { label: "Experience", href: "#experience", section: "experience", Icon: History },
+  { label: "Projects", href: "#projects", section: "projects", Icon: CodeXml },
+  { label: "Experience", href: "#experience", section: "experience", Icon: BriefcaseBusiness },
   { label: "Contact", href: "#contact", section: "contact", Icon: Mail },
 ];
 

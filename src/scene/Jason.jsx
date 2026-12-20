@@ -112,13 +112,13 @@ function Jason({ isMobile }) {
 
     // ---- where he is: on the ring at sceneState.t, which the camera shares. Inside a chapter every beat has a spot of its own.
     const W = (R.way ??= { p: new V(), v: new V(), off: new V(), drift: new V(), to: new V(), spot: new V(), face: null, go: 0 });
-    const beat = ACTS[here][R.beat[here]], calm = clamp01(1 - awayFrom(here) * 3.2), small = isMobile ? 0.45 : 1;
+    const beat = ACTS[here][R.beat[here]], calm = clamp01(1 - awayFrom(here) * 3.2), small = isMobile ? 0.45 : 1, frank = isMobile && here === 2; // on a phone the screens hang above and below him: he faces the visitor
     W.spot.set(beat.spot[0] * small, 0, beat.spot[1] * small); if (project >= 0 && here === 2) W.spot.set(-0.6 * small, 0, 0.8);
     W.spot.multiplyScalar(calm / UNIT).applyAxisAngle(AX.y, sceneState.az);
     for (let n = 0; n < 2; n++) { const h = dt / 2; v.copy(W.spot).sub(W.off).multiplyScalar(14).addScaledVector(W.drift, -7.5).clampLength(0, 2.2); W.drift.addScaledVector(v, h); W.off.addScaledVector(W.drift, h); }
     onWay(stands, sceneState.t, W.p); W.v.copy(onWay(stands, sceneState.t + 0.004, W.to)).sub(onWay(stands, sceneState.t - 0.004, v)).multiplyScalar(sceneState.v / 0.008).add(W.drift); W.p.add(W.off);
     const speed = Math.hypot(W.v.x, W.v.z); W.walk = sceneState.going; W.go = damp(W.go, W.walk ? smooth(clamp01((speed - 0.15) / 0.5)) : 0, 9, dt);
-    const [cx, , cz] = stands[here].cam, lens = v.set(cx, 0, cz).applyAxisAngle(AX.y, AZ[here]).divideScalar(UNIT), ahead = Math.atan2(lens.x - W.p.x, lens.z - W.p.z) + beat.turn * calm;
+    const [cx, , cz] = stands[here].cam, lens = v.set(cx, 0, cz).applyAxisAngle(AX.y, AZ[here]).divideScalar(UNIT), ahead = Math.atan2(lens.x - W.p.x, lens.z - W.p.z) + beat.turn * calm * (frank ? 0 : 1);
     const want_ = W.go > 0.02 ? ahead + turnTo(ahead, Math.atan2(W.v.x, W.v.z)) * W.go : ahead;
     W.face ??= want_; W.face += turnTo(W.face, want_) * (1 - Math.exp(-7 * dt)); const face = W.face;
     group.current.position.set(W.p.x * UNIT, 0, W.p.z * UNIT); group.current.rotation.y = face; sceneState.jason.copy(group.current.position);
@@ -175,7 +175,7 @@ function Jason({ isMobile }) {
     if (Math.hypot(state.pointer.x - G.mx, state.pointer.y - G.my) > 0.03) { G.mx = state.pointer.x; G.my = state.pointer.y; G.moved = t; }
     if (t > G.until) { G.until = t + 1.3 + Math.random() * 2.6; G.i = Math.floor(Math.random() * 12); G.jx = (Math.random() - 0.5) * 0.07; G.jy = (Math.random() - 0.5) * 0.05; }
     const S = SUBJECTS[here];
-    if (aim && (project >= 0 || t - R.pull.at < 2.6)) look.copy(aim); else if (here === 3 && t - (G.follow ?? -9) < 0.3) look.copy(sceneState.point); else if (W.go > 0.6) look.copy(G.i % 3 ? v.copy(W.v).normalize().multiplyScalar(20).add(position).setY(5.5) : state.camera.position); else if (beat.eye) look.copy(state.camera.position);
+    if (aim && (project >= 0 || t - R.pull.at < 2.6)) look.copy(aim); else if (here === 3 && t - (G.follow ?? -9) < 0.3) look.copy(sceneState.point); else if (W.go > 0.6) look.copy(G.i % 3 ? v.copy(W.v).normalize().multiplyScalar(20).add(position).setY(5.5) : state.camera.position); else if (beat.eye || frank) look.copy(state.camera.position);
     else if (sceneState.focus) look.copy(sceneState.focus);
     else if (t - G.moved < 1.6) look.set(G.mx, G.my, 0.5).unproject(state.camera).sub(state.camera.position).normalize().multiplyScalar(9).add(state.camera.position);
     else if (G.i % 4 === 3) look.copy(state.camera.position);
@@ -342,11 +342,13 @@ function Jason({ isMobile }) {
     if (speech.el) {
       const since = t - R.since[4], n = R.beat[4], done = R.agreed !== undefined && t - R.agreed < 9;
       const text = n === 0 ? (done ? "It's a deal. I'll read it myself." : "Good to meet you.") : done ? "I'll reply by email." : n === 1 ? "Tell me your idea." : "";
-      const show = here === 4 && !W.walk && text && since > 0.35 ? clamp01(weight(4) * 4 - 3) : 0;
-      R.say = damp(R.say ?? 0, show && text === speech.el.textContent ? 1 : 0, 9, dt); if (text && R.say < 0.03) speech.el.textContent = text;
+      let show = here === 4 && !W.walk && text && since > 0.35 ? clamp01(weight(4) * 4 - 3) : 0;
       const size = state.size; v.copy(pos.head).add(scene.position); v.y += 0.40; group.current.localToWorld(v).project(state.camera);
+      const top = ((1 - v.y) / 2) * size.height;
+      if (isMobile && show && top > (speech.el.parentElement.querySelector(".contact-form")?.getBoundingClientRect().top ?? 1e6) - 12) show = 0; // the form has scrolled up to him: its fields come first
+      R.say = damp(R.say ?? 0, show && text === speech.el.textContent ? 1 : 0, 9, dt); if (text && R.say < 0.03) speech.el.textContent = text;
       speech.el.style.opacity = R.say; speech.el.style.visibility = R.say > 0.01 ? "visible" : "hidden";
-      speech.el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height + (1 - R.say) * 8}px) translate(-50%, -100%)`;
+      speech.el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px, ${top + (1 - R.say) * 8}px) translate(-50%, -100%)`;
     }
 
     const at = { L: sceneState.handL, R: sceneState.handR };

@@ -37,7 +37,7 @@ function Panel({ i, kind, label, position, rotY, scale, seed, hand, flow }) {
     o.rotation.x = D(o.rotation.x, -pointer.y * 0.1 - m.pull.y * 0.4, 4, dt);
     uniforms.hover.value = D(uniforms.hover.value, k, 6, dt);
     uniforms.sweep.value = o.rotation.y * 1.6 + o.rotation.x * 1.2 + Math.sin(t * 0.35) * 0.15;
-    const w = power(0); uniforms.show.value = w * (1 + (flow.target === i ? flow.lit : 0) * 0.9);
+    const w = power(0); uniforms.show.value = w * (1 + (flow.target === i ? flow.lit : 0) * 0.3);
     icon.current.material.opacity = weight(0); icon.current.material.color.setScalar((1.2 + k * 0.9 + (flow.target === i ? flow.lit : 0) * 0.8));
   });
   return (
@@ -50,7 +50,7 @@ function Panel({ i, kind, label, position, rotY, scale, seed, hand, flow }) {
           <meshBasicMaterial map={tex} transparent toneMapped={false} depthWrite={false} />
         </mesh>
       </Slab>
-      <Beam w={1.8} h={1.25} seed={seed} drive={(u) => feed(u, flow, i, 0)} />
+      <Beam face={uniforms} w={1.8} h={1.25} seed={seed} drive={(u) => feed(u, flow, i, 0)} />
     </group>
   );
 }

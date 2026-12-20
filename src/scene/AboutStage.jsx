@@ -19,6 +19,7 @@ const outline = (k) => {
   s.bezierCurveTo(-0.75 * k, 1.1 * k, -0.4 * k, 1.2 * k, 0, 1.42 * k);
   return s;
 };
+const EDGE = outline(1.2);
 function Shield({ position, scale, flow }) {
   const g = useRef(), mats = useRef([]);
   const { plate, lines, check } = useMemo(() => {
@@ -39,7 +40,7 @@ function Shield({ position, scale, flow }) {
       <mesh geometry={plate} layers={1} raycast={() => null}><meshPhysicalMaterial color="#e6feff" transmission={1} thickness={0.7} roughness={0.05} ior={1.4} dispersion={4} envMap={studio()} envMapIntensity={0.45} specularIntensity={0.3} /></mesh>
       {[...lines, check].map((geo, i) => <mesh key={i} geometry={geo} position={[0, i === 5 ? 0.03 : 0, 0.14]} raycast={() => null}><meshBasicMaterial ref={(el) => (mats.current[i] = el)} color={TEAL_GLOW} toneMapped={false} /></mesh>)}
       <Halo color={TEAL} size={3.4} opacity={0.22} position={[0, 0, -0.3]} />
-      <Beam w={2.5} h={2.9} seed={2} drive={(u) => feed(u, flow, 0, 1)} />
+      <Beam shape={EDGE} w={2.5} h={2.9} seed={2} drive={(u) => feed(u, flow, 0, 1)} />
     </group>
   );
 }
@@ -135,7 +136,7 @@ function Photo({ position, scale, flow }) {
   return (
     <group ref={g} position={position}>
       <Slab chapter={1} w={PW} h={PH} uniforms={uniforms}><mesh ref={pic} position={[0, 0, 0.074]} raycast={() => null}><planeGeometry args={[PW - 0.1, PH - 0.1]} /><meshBasicMaterial map={tex} color="#c8d2d4" transparent depthWrite={false} /></mesh></Slab>
-      <Beam w={PW} h={PH} seed={5} drive={(u) => feed(u, flow, 1, 1)} />
+      <Beam face={uniforms} w={PW} h={PH} seed={5} drive={(u) => feed(u, flow, 1, 1)} />
     </group>
   );
 }

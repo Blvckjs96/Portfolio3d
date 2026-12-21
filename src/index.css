@@ -101,7 +101,7 @@ main { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .chapter-picks { grid-row: 3; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 /* the names of the projects: buttons of one size. On a phone four to a page, swiped sideways, dots say there is more */
 .names { grid-row: 3; min-width: 0; }
-.name-pages { display: flex; gap: 0.5rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.name-pages { display: flex; gap: 0.5rem; overflow-x: auto; overflow-y: hidden; /* swipe sideways only: up and down scrolls the page */ overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .name-page { flex: 0 0 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 0.5rem; scroll-snap-align: start; }
 .names .pick { width: 100%; }
 .names .pick .lg-content { display: flex; justify-content: center; padding-inline: 0.5rem; white-space: nowrap; }

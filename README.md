@@ -5,7 +5,7 @@
 **AI-integrated fullstack freelancer.**  
 *I build things that work in production, not just in demos.*
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-portfolio3d--xem2.onrender.com-000000?style=for-the-badge&logo=render&logoColor=white)](https://portfolio3d-xem2.onrender.com/)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-jasonngdev.com-000000?style=for-the-badge&logo=render&logoColor=white)](https://jasonngdev.com)
 &nbsp;
 [![GitHub](https://img.shields.io/badge/Blvckjs96-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Blvckjs96)
 
@@ -105,7 +105,7 @@ flowchart LR
 <div align="center">
 
 **Available for freelance work.**  
-Reach out through the [contact form](https://portfolio3d-xem2.onrender.com/#contact) — My solution will scope your project before I even reply.
+Reach out through the [contact form](https://jasonngdev.com/#contact) — My solution will scope your project before I even reply.
 
 </div>
 

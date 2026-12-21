@@ -5,7 +5,7 @@
 **AI-integrated fullstack freelancer.**  
 *I build things that work in production, not just in demos.*
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-jasonngdev.com-000000?style=for-the-badge&logo=render&logoColor=white)](https://jasonngdev.com)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-jasonngdev.com-000000?style=for-the-badge&logo=cloudflare&logoColor=white)](https://jasonngdev.com)
 &nbsp;
 [![GitHub](https://img.shields.io/badge/Blvckjs96-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Blvckjs96)
 

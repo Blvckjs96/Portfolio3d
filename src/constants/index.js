@@ -32,8 +32,8 @@ export const featuredProjects = [
     status: "Team project",
     summary: "Multimodal emotion recognition system.",
     points: [
-      "Trained an EfficientFace-based facial emotion model reaching 85.72% accuracy on the RAF-DB dataset, processing 30 FPS in real time.",
-      "Integrated a multimodal pipeline combining OpenFace, PyTorch, BERT and Whisper.",
+      "Trained an EfficientFace-based facial emotion model reaching 85.72% accuracy on the RAF-DB test set.",
+      "The model is part of the team's multimodal pipeline, which also uses BERT and Whisper.",
     ],
   },
   {
@@ -56,7 +56,7 @@ export const featuredProjects = [
     points: [
       "Led a 2-person frontend team across a 3-sprint Agile cycle, delivering 5 user interfaces (Manager, Cashier, Customer, Kitchen, Menu Board).",
       "Implemented accessibility features based on WCAG 2.1: Google Translate API (10+ languages), font scaling up to 200%, and high contrast modes.",
-      "Deployed the system on AWS with a PostgreSQL backend and ran user testing with 15 test users.",
+      "Deployed the system with a PostgreSQL backend.",
     ],
   },
 ];

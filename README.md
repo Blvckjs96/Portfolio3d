@@ -120,4 +120,4 @@ npm run worker:dev              # build, then http://localhost:8787 (admin at /a
 npm test
 ```
 
-Secrets to set on Cloudflare before cutover (`wrangler secret put`): `ADMIN_SECRET`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL`, `RESEND_API_KEY`, `TURNSTILE_SECRET` (plus `VITE_TURNSTILE_SITE_KEY` at build time). Without the email keys the Worker stores the lead and records `notify_status = mock`; without the Turnstile key the check is skipped. `wrangler.jsonc` holds a placeholder D1 id until the database is created.
+Secrets to set on Cloudflare before cutover (`wrangler secret put`): `ADMIN_SECRET`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL`, `RESEND_API_KEY`, `TURNSTILE_SECRET` (plus `VITE_TURNSTILE_SITE_KEY` in `.env` or the shell at build time: `vite build` stops without it). Without the email keys the Worker stores the lead and records `notify_status = mock`; without the Turnstile key the check is skipped. `wrangler.jsonc` holds a placeholder D1 id until the database is created.

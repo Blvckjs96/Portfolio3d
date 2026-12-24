@@ -6,7 +6,7 @@ import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { AZ, STAND, STEP, UNIT, awayFrom, clamp01, lap, sceneState, smooth, weight } from "./shared";
 import { ACTS, AT, MORPHS, OPEN, POINTING, RATE, RELAXED, SIZE, SUBJECTS, SWIPE, clipTime, loadMotion, sample, swipe } from "./acting";
-import { addTalk, sayOpen } from "./mouth";
+import { addTalk, paintMouth, sayOpen } from "./mouth";
 import Visitor from "./Visitor";
 import { expCard, getStage, speech } from "../lib/stage";
 
@@ -92,10 +92,7 @@ function Jason({ isMobile }) {
         if (nm === "shirt") mats[nm].emissiveMap = map;
       }
       o.material = mats[nm];
-      if (o.morphTargetDictionary?.talk !== undefined) o.material = mats.mouth ??= Object.assign(mats[nm].clone(), {
-        vertexColors: true, // the inside of his mouth is painted in the vertices. The paint only darkens the base colour, so an open mouth darkens the sheen and the glow with it
-        onBeforeCompile: (sh) => { sh.uniforms.open = open; sh.fragmentShader = "uniform float open;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight *= mix(vec3(1.0), vColor.rgb, open);\n#include <opaque_fragment>"); },
-      });
+      if (o.morphTargetDictionary?.talk !== undefined) o.material = mats.mouth ??= paintMouth(mats[nm].clone(), open);
       if (o.morphTargetDictionary) morphs.push(o);
     });
 
@@ -221,9 +218,9 @@ function Jason({ isMobile }) {
     if (R.blinkStart < 0 && t > R.blinkAt) { R.blinkStart = t; R.blinkFor = 0.15 + pose[AT.lid] * 0.3; R.blinkAt = t + (Math.random() < 0.16 ? 0.32 : 2 + Math.random() * 3.6); }
     let lid = 0;
     if (R.blinkStart >= 0) { const c = (t - R.blinkStart) / R.blinkFor; if (c >= 1) R.blinkStart = -1; else lid = Math.sin(Math.sqrt(c) * Math.PI); }
-    R.open.value = Math.min(1, (R.talk ?? 0) * 5);
-    const morph = { talk: R.talk ?? 0, blink: Math.max(lid, pose[AT.lid] + Math.max(0, -G.pitch) * 0.35), lookX: THREE.MathUtils.clamp((G.yaw - G.hy * 0.8) * 2.4, -1, 1), lookY: THREE.MathUtils.clamp((G.pitch + hx) * 2.2, -1, 1) };
+    const morph = { blink: Math.max(lid, pose[AT.lid] + Math.max(0, -G.pitch) * 0.35), lookX: THREE.MathUtils.clamp((G.yaw - G.hy * 0.8) * 2.4, -1, 1), lookY: THREE.MathUtils.clamp((G.pitch + hx) * 2.2, -1, 1) };
     MORPHS.forEach((n, i) => (morph[n] = clamp01(pose[AT.face + i] * (0.93 + 0.07 * Math.sin(t * 0.9 + i * 2)))));
+    morph.talk = R.open.value = Math.max(R.talk ?? 0, (morph.smile - 0.75) * 1.25); // a broad smile parts the lips over the upper teeth
 
     // ---- one finger: the hand on the side of what was chosen points at it -------------------------------------------------
     if (aim && Math.abs(look.x) > 0.12) R.side = look.x > 0 ? "L" : "R";

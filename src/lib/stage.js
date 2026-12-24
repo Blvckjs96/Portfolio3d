@@ -2,7 +2,8 @@ import { useSyncExternalStore } from "react";
 import { hasWebGL } from "./webgl";
 
 // What the page and the canvas both need to know. No three.js in here, so sections stay light.
-let state = { flat: !hasWebGL(), project: -1, year: 0 }; // flat: no 3D on this device, the page carries everything
+// flat: no 3D on this device, or the visitor asked the system for less motion. The page carries everything.
+let state = { flat: !hasWebGL() || window.matchMedia("(prefers-reduced-motion: reduce)").matches, project: -1, year: 0 };
 const subs = new Set();
 export const getStage = () => state;
 export const setStage = (patch) => { state = { ...state, ...patch }; subs.forEach((f) => f()); };

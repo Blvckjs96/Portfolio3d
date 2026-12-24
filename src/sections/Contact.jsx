@@ -100,7 +100,7 @@ const Contact = ({ leadType, onLeadType }) => {
           <ol className="grid gap-1.5 pl-4 mt-2 text-sm list-decimal text-neutral-300">{STEPS.map((o) => <li key={o} className="text-pretty">{o}</li>)}</ol>
         </div>
         <div className="flex gap-5 mt-5 text-sm">
-          {mySocials.map((x) => <a key={x.name} href={x.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-neutral-200 hover:text-white duration-200">{x.name}<Icon icon={ArrowUpRight} size={16} /></a>)}
+          {mySocials.map((x) => <a key={x.name} href={x.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 py-1 text-neutral-200 hover:text-white duration-200">{x.name}<Icon icon={ArrowUpRight} size={16} /></a>)}
         </div>
       </div>
 
@@ -213,7 +213,7 @@ const Contact = ({ leadType, onLeadType }) => {
 
           <Turnstile key={attempt} onToken={setToken} />
 
-          <LiquidGlass as="button" type="submit" disabled={isSending} radius={999} blur={10} tint={0.45} tilt={4} className="w-full mt-2 lg-btn" contentClassName="justify-center w-full">
+          <LiquidGlass as="button" type="submit" disabled={isSending || !token} radius={999} blur={10} tint={0.45} tilt={4} className="w-full mt-2 lg-btn" contentClassName="justify-center w-full">
             <Icon icon={Send} size={18} tone="plain" />
             {isSending ? "Sending..." : "Send message"}
           </LiquidGlass>

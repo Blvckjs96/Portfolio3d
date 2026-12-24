@@ -118,4 +118,4 @@ npm run worker:dev              # build, then http://localhost:8787 (admin at /a
 npm test
 ```
 
-Secrets the Worker uses on Cloudflare (`wrangler secret put`): `ADMIN_SECRET`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL`, `RESEND_API_KEY`, `TURNSTILE_SECRET` (plus `VITE_TURNSTILE_SITE_KEY` in `.env` or the shell at build time: `vite build` stops without it). Without the email keys the Worker stores the lead and records `notify_status = mock`; without `TURNSTILE_SECRET` the check is skipped. `wrangler.jsonc` holds the D1 ids for production and staging.
+Secrets the Worker uses on Cloudflare (`wrangler secret put`): `ADMIN_SECRET`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL`, `RESEND_API_KEY`, `TURNSTILE_SECRET` (plus `VITE_TURNSTILE_SITE_KEY` in `.env` or the shell at build time: `vite build` stops without it). Without the email keys the Worker stores the lead and records `notify_status = mock`; without `TURNSTILE_SECRET` it refuses every message, so local runs need Cloudflare's Turnstile test keys in `.dev.vars`. `wrangler.jsonc` holds the D1 ids for production and staging.

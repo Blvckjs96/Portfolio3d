@@ -4,7 +4,7 @@ import { BufferAttribute, BufferGeometry } from "three";
 // the upper lip lifts a little, and the skin in the crease, which is painted dark, stretches into the gap.
 // Lengths are in the skin mesh's own units (0.91 m each): x to his left, y up, z out of the face.
 // shortcut: built in the browser with LINE measured on this export of jason.glb, move it into tools/character/s8.py when the model is rebuilt
-const LINE = 0.8008, HALF = 0.021, OPEN = 0.011;
+const LINE = 0.8008, HALF = 0.021, OPEN = 0.016;
 const smooth = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 
 // how far a point of the face moves when the mouth is fully open, and how dark it is painted (0 to 1)
@@ -17,7 +17,7 @@ export const talkDelta = (x, y, z, out = [0, 0, 0, 0]) => {
   const low = smooth((0.0003 - h) / 0.0012) * (gap + (jaw - gap) * smooth(-h / 0.03)) * front;
   const up = smooth((h + 0.0003) / 0.0012) * Math.exp(-((h / 0.01) ** 2)) * gap * front;
   out[1] = OPEN * (0.16 * up - low);
-  out[3] = 0.9 * gap * front * Math.exp(-((h / 0.0009) ** 2));
+  out[3] = gap * front * Math.exp(-((h / 0.0009) ** 2));
   out[2] = -OPEN * (0.22 * low + 0.6 * gap * front * Math.exp(-((h / 0.0016) ** 2)));
   return out;
 };

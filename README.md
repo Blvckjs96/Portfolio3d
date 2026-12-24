@@ -55,6 +55,8 @@ flowchart LR
 ```
 
 > Limited to 5 messages per IP address every 15 minutes. A hidden field catches simple bots.
+>
+> Every check and what is still open: [How the contact form is defended](docs/contact-form-security.md).
 
 ## Tech Stack
 

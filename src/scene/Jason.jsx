@@ -6,6 +6,7 @@ import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { AZ, STAND, STEP, UNIT, awayFrom, clamp01, lap, sceneState, smooth, weight } from "./shared";
 import { ACTS, AT, MORPHS, OPEN, POINTING, RATE, RELAXED, SIZE, SUBJECTS, SWIPE, clipTime, loadMotion, sample, swipe } from "./acting";
+import { addTalk, sayOpen } from "./mouth";
 import Visitor from "./Visitor";
 import { expCard, getStage, speech } from "../lib/stage";
 
@@ -59,7 +60,7 @@ const signed = (a, b, axis) => Math.atan2(a.clone().cross(b).dot(axis), a.dot(b)
 function Jason({ isMobile }) {
   const gl = useThree((s) => s.gl);
   const { scene: src } = useGLTF("/models/jason.glb", false, true, (loader) => loader.setKTX2Loader(ktx2.detectSupport(gl)));
-  const scene = useMemo(() => clone(src), [src]);
+  const scene = useMemo(() => addTalk(clone(src)), [src]);
   const group = useRef();
   const rig = useRef(null);
 
@@ -91,6 +92,7 @@ function Jason({ isMobile }) {
         if (nm === "shirt") mats[nm].emissiveMap = map;
       }
       o.material = mats[nm];
+      if (o.morphTargetDictionary?.talk !== undefined) o.material = mats.mouth ??= Object.assign(mats[nm].clone(), { vertexColors: true }); // the crease of his mouth is painted in the vertices
       if (o.morphTargetDictionary) morphs.push(o);
     });
 
@@ -216,7 +218,7 @@ function Jason({ isMobile }) {
     if (R.blinkStart < 0 && t > R.blinkAt) { R.blinkStart = t; R.blinkFor = 0.15 + pose[AT.lid] * 0.3; R.blinkAt = t + (Math.random() < 0.16 ? 0.32 : 2 + Math.random() * 3.6); }
     let lid = 0;
     if (R.blinkStart >= 0) { const c = (t - R.blinkStart) / R.blinkFor; if (c >= 1) R.blinkStart = -1; else lid = Math.sin(Math.sqrt(c) * Math.PI); }
-    const morph = { blink: Math.max(lid, pose[AT.lid] + Math.max(0, -G.pitch) * 0.35), lookX: THREE.MathUtils.clamp((G.yaw - G.hy * 0.8) * 2.4, -1, 1), lookY: THREE.MathUtils.clamp((G.pitch + hx) * 2.2, -1, 1) };
+    const morph = { talk: R.talk ?? 0, blink: Math.max(lid, pose[AT.lid] + Math.max(0, -G.pitch) * 0.35), lookX: THREE.MathUtils.clamp((G.yaw - G.hy * 0.8) * 2.4, -1, 1), lookY: THREE.MathUtils.clamp((G.pitch + hx) * 2.2, -1, 1) };
     MORPHS.forEach((n, i) => (morph[n] = clamp01(pose[AT.face + i] * (0.93 + 0.07 * Math.sin(t * 0.9 + i * 2)))));
 
     // ---- one finger: the hand on the side of what was chosen points at it -------------------------------------------------
@@ -292,7 +294,9 @@ function Jason({ isMobile }) {
       const g = (i) => { const n = at + i, o = n - pointing; const base = pose[n] + (RELAXED[(n - AT.handL) % 21] - pose[n]) * W.hang * (pulled < 0.5 ? 0.9 : 0); return pk > 0 && o >= 0 && o < 21 ? base + (shape[o] - base) * pk : base; };
       b.quaternion.copy(rest);
       if (!j) { if (thumb) b.quaternion.multiply(rot("y", g(4) * RAD * m)); b.quaternion.multiply(rot("z", g(3) * RAD * m)); }
-      b.quaternion.multiply(rot("x", g(j) * RAD));
+      // never quite still: every finger breathes at a pace of its own, the little one most
+      const n = ((at - AT.handL) % 21) / 4, life = (Math.sin(t * (0.9 + n * 0.17) + at) + Math.sin(t * (0.37 + n * 0.11) + at * 2.3)) * (thumb ? 1 : 1.6 + n * 0.5) * (j === 2 ? 0.5 : 1);
+      b.quaternion.multiply(rot("x", (g(j) + life) * RAD));
     });
 
     // ---- legs. Standing, a foot stays where it was put down until the body has moved on, then it takes a step.
@@ -331,23 +335,41 @@ function Jason({ isMobile }) {
         f.x += (Math.sin(f.yaw) - Math.sin(f.yaw + by)) * ball; f.z += (Math.cos(f.yaw) - Math.cos(f.yaw + by)) * ball; f.yaw += by;
       }
       f.roll = on ? roll : damp(f.roll, roll, 22, dt);
-      const [dz, dy] = rollOf(f.roll), way = turnTo(face, f.yaw) + sg * 0.13 * (1 - W.go);
+      const [dz, dy] = rollOf(f.roll + (f.tip ?? 0)), way = turnTo(face, f.yaw) + sg * 0.13 * (1 - W.go);
       const goal = new V(f.x - gx, 0, f.z - gz).applyAxisAngle(AX.y, -face); goal.x += Math.sin(way) * dz; goal.z += Math.cos(way) * dz; goal.y = restP["foot" + s].y + high + dy;
       return { s, f, goal, way, hip: place("thigh" + s), L1: restP["shin" + s].distanceTo(restP["thigh" + s]), L2: restP["foot" + s].distanceTo(restP["shin" + s]) };
     });
     { const z = (l) => l.goal.z, a = THREE.MathUtils.clamp(z(legs[0]) - z(legs[1]), -0.6, 0.6); R.swing = damp(R.swing ?? 0, a * W.go * 0.8, 18, dt); }
-    // he carries himself tall: the hips are as high as the standing leg lets them be
-    const px = R.sway + pose[AT.body + 15] * 0.3, pz = 0.012, tall = (k) => Math.min(...legs.map(({ f, goal, hip, L1, L2 }) => (f.k < 1 ? 9 : goal.y + Math.sqrt(Math.max(0.01, ((L1 + L2) * k) ** 2 - (goal.x - px - hip.x) ** 2 - (goal.z - pz - hip.z) ** 2)) - hip.y)));
-    const want_y = tall(0.9945); if (want_y < 5) R.rise = Math.min(damp(R.rise ?? want_y, want_y, 15, dt), tall(0.9995));
+    // he carries himself tall: the hips are as high as the standing leg lets them be. A foot about to land counts already, so they are down in time,
+    // and they ride on a spring: a step lifts and lowers him, it never jolts him
+    const px = R.sway + pose[AT.body + 15] * 0.3, pz = 0.012, tall = (k) => Math.min(...legs.map(({ f, goal, hip, L1, L2 }) => (f.k < 0.6 ? 9 : goal.y + Math.sqrt(Math.max(0.01, ((L1 + L2) * k) ** 2 - (goal.x - px - hip.x) ** 2 - (goal.z - pz - hip.z) ** 2)) - hip.y + 0.07 * (1 - smooth(clamp01((f.k - 0.6) / 0.4))))));
+    const want_y = tall(0.9945), cap = tall(0.9995);
+    if (want_y < 5) {
+      R.rise ??= want_y; R.riseV ??= 0;
+      for (let n = 0; n < 2; n++) { R.riseV += (324 * (want_y - R.rise) - 36 * R.riseV) * (dt / 2); R.rise += R.riseV * (dt / 2); }
+      if (R.rise > cap) { R.riseV = Math.min(R.riseV, (cap - (R.cap ?? cap)) / Math.max(dt, 0.004)); R.rise = cap; } // a planted leg is never stretched past its length
+    }
+    R.cap = cap < 5 ? cap : undefined;
     scene.position.set(px, R.rise ?? 0, pz);
     for (const { s, f, goal, way, hip, L1, L2 } of legs) {
       const U = "thigh" + s, K = "shin" + s, F = "foot" + s; goal.sub(scene.position);
-      d.copy(goal).sub(hip); const dist = Math.min((L1 + L2) * 0.9997, d.length()), along = (L1 * L1 - L2 * L2 + dist * dist) / (2 * dist); d.normalize();
-      v2.set(Math.sin(way), 0, Math.cos(way)); v2.addScaledVector(d, -v2.dot(d)).normalize();
-      v3.copy(hip).addScaledVector(d, along).addScaledVector(v2, Math.sqrt(Math.max(0, L1 * L1 - along * along)));
-      const th = new Q().setFromUnitVectors(restDir[U], v.copy(v3).sub(hip).normalize()); drive(U, th.multiply(restQ[U])); place(K);
-      const si = new Q().setFromUnitVectors(restDir[K], v.copy(hip).addScaledVector(d, dist).sub(v3).normalize()); drive(K, si.multiply(restQ[K]));
-      drive(F, rot("y", way).multiply(rot("x", f.roll)).multiply(restQ[F]));
+      // a knee only hinges: thigh and shin turn about their own length until the hinge lies across the plane the leg bends in
+      const aim = (n, to, hinge) => { const a = new Q().setFromUnitVectors(restDir[n], to); return a.premultiply(new Q().setFromAxisAngle(to, signed(tmp.e.copy(AX.x).applyQuaternion(a).projectOnPlane(to), tmp.o.copy(hinge).projectOnPlane(to), to))); };
+      for (let pass = 0; pass < 2; pass++) {
+        const tip = f.tip ?? 0;
+        d.copy(goal).sub(hip); const dist = Math.min((L1 + L2) * 0.9997, d.length()), along = (L1 * L1 - L2 * L2 + dist * dist) / (2 * dist); d.normalize();
+        v2.set(Math.sin(way), 0, Math.cos(way)); v2.addScaledVector(d, -v2.dot(d)).normalize();
+        v3.copy(hip).addScaledVector(d, along).addScaledVector(v2, Math.sqrt(Math.max(0, L1 * L1 - along * along)));
+        v4.copy(v2).cross(d);
+        drive(U, aim(U, v.copy(v3).sub(hip).normalize(), v4).multiply(restQ[U])); place(K);
+        drive(K, aim(K, v.copy(hip).addScaledVector(d, dist).sub(v3).normalize(), v4).multiply(restQ[K]));
+        drive(F, rot("y", way).multiply(rot("x", f.roll + tip)).multiply(restQ[F]));
+        if (pass) break;
+        // an ankle bends up 20 degrees at most: in the air the toes hang down with the shin, the heel comes up with them, and the leg is solved once more for that
+        const hang = f.k < 1 ? Math.max(0, Math.atan2(-(v.x * Math.sin(way) + v.z * Math.cos(way)), -v.y) - 0.3 - f.roll) : 0; f.tip = Math.max(hang, damp(tip, hang, 30, dt));
+        if (f.tip === tip) break;
+        const [z0, y0] = rollOf(f.roll + tip), [z1, y1] = rollOf(f.roll + f.tip); goal.x += Math.sin(way) * (z1 - z0); goal.z += Math.cos(way) * (z1 - z0); goal.y += y1 - y0;
+      }
     }
     morphs.forEach((o) => Object.entries(o.morphTargetDictionary).forEach(([n, i]) => (o.morphTargetInfluences[i] = morph[n] ?? 0)));
     scene.updateMatrixWorld(true);
@@ -362,6 +384,8 @@ function Jason({ isMobile }) {
       const top = ((1 - v.y) / 2) * size.height;
       if (isMobile && show && top > (speech.el.parentElement.querySelector(".contact-form")?.getBoundingClientRect().top ?? 1e6) - 12) show = 0; // the form has scrolled up to him: its fields come first
       R.say = damp(R.say ?? 0, show && text === speech.el.textContent ? 1 : 0, 9, dt); if (text && R.say < 0.03) speech.el.textContent = text;
+      // his mouth goes through the line as the bubble comes up
+      R.told = R.say > 0.03 ? (R.told ?? 0) + dt : 0; R.talk = damp(R.talk ?? 0, R.say > 0.5 ? sayOpen(speech.el.textContent, R.told - 0.2) * 0.85 : 0, 30, dt);
       speech.el.style.opacity = R.say; speech.el.style.visibility = R.say > 0.01 ? "visible" : "hidden";
       speech.el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px, ${top + (1 - R.say) * 8}px) translate(-50%, -100%)`;
     }

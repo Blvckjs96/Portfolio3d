@@ -80,7 +80,7 @@ function Jason({ isMobile }) {
     const restDir = {};
     Object.entries(AIM).forEach(([n, c]) => (restDir[n] = restP[c].clone().sub(restP[n]).normalize()));
 
-    const mats = {}, morphs = [];
+    const mats = {}, morphs = [], open = { value: 0 };
     scene.traverse((o) => {
       if (!o.isMesh) return;
       o.frustumCulled = false;
@@ -92,14 +92,17 @@ function Jason({ isMobile }) {
         if (nm === "shirt") mats[nm].emissiveMap = map;
       }
       o.material = mats[nm];
-      if (o.morphTargetDictionary?.talk !== undefined) o.material = mats.mouth ??= Object.assign(mats[nm].clone(), { vertexColors: true }); // the crease of his mouth is painted in the vertices
+      if (o.morphTargetDictionary?.talk !== undefined) o.material = mats.mouth ??= Object.assign(mats[nm].clone(), {
+        vertexColors: true, // the inside of his mouth is painted in the vertices. The paint only darkens the base colour, so an open mouth darkens the sheen and the glow with it
+        onBeforeCompile: (sh) => { sh.uniforms.open = open; sh.fragmentShader = "uniform float open;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight *= mix(vec3(1.0), vColor.rgb, open);\n#include <opaque_fragment>"); },
+      });
       if (o.morphTargetDictionary) morphs.push(o);
     });
 
     const fingers = [];
     for (const s of "LR") FINGERS.forEach((f, n) => { for (let j = 0; j < 3; j++) { const b = scene.getObjectByName(`${f}${j + 1}${s}`); fingers.push({ b, rest: (b.userData.rest ??= b.quaternion.clone()), at: AT["hand" + s] + n * 4, j, thumb: f === "thb", m: s === "L" ? 1 : -1 }); } });
     const v = ACTS[0][0].v.slice();
-    rig.current = { bones, restQ, restP, restDir, cur, pos, morphs, fingers, v, want: v.slice(), a: v.slice(), b: v.slice(), off: new Float32Array(SIZE), eased: 1, since: ACTS.map(() => 0), motion: null, beat: ACTS.map(() => 0), chapter: 0, until: 0, blinkAt: 2.5, blinkStart: -1, blinkFor: 0.16, breath: 0, gaze: { yaw: 0, pitch: 0, hy: 0, hp: 0, until: 0, i: 0, mx: 0, my: 0, moved: -9, jx: 0, jy: 0 }, feet: null, side: "L", point: 0, yes: 0, way: null, pull: { at: -9, dir: 1 } };
+    rig.current = { bones, restQ, restP, restDir, cur, pos, morphs, open, fingers, v, want: v.slice(), a: v.slice(), b: v.slice(), off: new Float32Array(SIZE), eased: 1, since: ACTS.map(() => 0), motion: null, beat: ACTS.map(() => 0), chapter: 0, until: 0, blinkAt: 2.5, blinkStart: -1, blinkFor: 0.16, breath: 0, gaze: { yaw: 0, pitch: 0, hy: 0, hp: 0, until: 0, i: 0, mx: 0, my: 0, moved: -9, jx: 0, jy: 0 }, feet: null, side: "L", point: 0, yes: 0, way: null, pull: { at: -9, dir: 1 } };
     const R = rig.current;
     loadMotion().then((m) => (R.motion = m), () => {}); // without the clips he still acts, only with fewer beats
   }, [scene]);
@@ -218,6 +221,7 @@ function Jason({ isMobile }) {
     if (R.blinkStart < 0 && t > R.blinkAt) { R.blinkStart = t; R.blinkFor = 0.15 + pose[AT.lid] * 0.3; R.blinkAt = t + (Math.random() < 0.16 ? 0.32 : 2 + Math.random() * 3.6); }
     let lid = 0;
     if (R.blinkStart >= 0) { const c = (t - R.blinkStart) / R.blinkFor; if (c >= 1) R.blinkStart = -1; else lid = Math.sin(Math.sqrt(c) * Math.PI); }
+    R.open.value = Math.min(1, (R.talk ?? 0) * 5);
     const morph = { talk: R.talk ?? 0, blink: Math.max(lid, pose[AT.lid] + Math.max(0, -G.pitch) * 0.35), lookX: THREE.MathUtils.clamp((G.yaw - G.hy * 0.8) * 2.4, -1, 1), lookY: THREE.MathUtils.clamp((G.pitch + hx) * 2.2, -1, 1) };
     MORPHS.forEach((n, i) => (morph[n] = clamp01(pose[AT.face + i] * (0.93 + 0.07 * Math.sin(t * 0.9 + i * 2)))));
 

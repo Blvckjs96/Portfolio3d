@@ -5,6 +5,8 @@
   "preview_urls": false,
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
+  // Workers Logs keeps console output and errors for 7 days. Set per environment: staging repeats it below.
+  "observability": { "enabled": true },
   "routes": [{ "pattern": "jasonngdev.com", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
@@ -22,6 +24,7 @@
     "staging": {
       "name": "staging",
       "workers_dev": true,
+      "observability": { "enabled": true },
       "routes": [],
       "d1_databases": [
         {

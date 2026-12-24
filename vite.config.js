@@ -42,6 +42,8 @@ export default defineConfig({
     ],
   },
   build: {
+    // fingerprinted output gets its own folder so public/_headers can cache it for a year; public/assets is not fingerprinted
+    assetsDir: 'assets/hashed',
     rollupOptions: {
       output: {
         manualChunks: {

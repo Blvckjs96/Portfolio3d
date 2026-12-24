@@ -220,6 +220,12 @@ main { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .lg-btn:active { scale: 0.97; }
 :is(.lg-btn, button.lg):focus-visible { outline: 2px solid var(--color-aqua); outline-offset: 3px; }
 .lg-btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+/* LinkedIn and GitHub buttons: a light runs round the rim, like the buttons on the GitHub profile */
+.social .lg-content { gap: 0.5rem; padding: 0.6rem 0.95rem; font-size: 0.875rem; }
+.run-ring { position: absolute; left: 0.75px; top: 0.75px; width: calc(100% - 1.5px); height: calc(100% - 1.5px); overflow: visible; pointer-events: none; filter: drop-shadow(0 0 4px rgba(51, 194, 204, 0.9)); }
+.run-ring rect { fill: none; stroke: #9af1f6; stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 18 82; animation: run-ring 4.5s linear infinite; }
+.social + .social .run-ring rect { animation-delay: -2.25s; }
+@keyframes run-ring { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 
 /* ───────── Icons (Lucide): stroke redraw, light pulse along the stroke, glow, 3D tilt ───────── */
 .ic { display: inline-flex; flex: none; vertical-align: middle; color: var(--color-aqua); --ix: 0; --iy: 0;
@@ -250,4 +256,5 @@ main { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 @media (prefers-reduced-motion: reduce) {
   body { scroll-behavior: auto; }
   .lg-float, .caret { animation: none; }
+  .run-ring { display: none; }
 }

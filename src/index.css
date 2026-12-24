@@ -245,3 +245,9 @@ main { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .skip-link {
   @apply absolute left-4 -top-20 z-[60] rounded-md bg-aqua px-4 py-2 font-medium text-black focus:top-4;
 }
+
+/* The system's "reduce motion" setting: the scene is already replaced by its still (lib/stage.js); stop what is left */
+@media (prefers-reduced-motion: reduce) {
+  body { scroll-behavior: auto; }
+  .lg-float, .caret { animation: none; }
+}

@@ -28,16 +28,21 @@ after(async () => { globalThis.fetch = realFetch; await proxy.dispose(); rmSync(
 beforeEach(async () => {
   await proxy.env.DB.prepare("DELETE FROM leads").run();
   await proxy.env.DB.prepare("DELETE FROM rate_hits").run();
-  env = { DB: proxy.env.DB, ADMIN_SECRET: "test-admin-secret", ASSETS: { fetch: () => new Response("asset") } };
+  env = { DB: proxy.env.DB, ADMIN_SECRET: "test-admin-secret", TURNSTILE_SECRET: "ts_secret", ASSETS: { fetch: () => new Response("asset") } };
   outbound = [];
-  globalThis.fetch = async (url, init) => { outbound.push({ url: String(url), init }); return new Response("{}", { status: 200 }); };
+  // Turnstile says yes by default and is not counted: outbound holds the email calls only
+  globalThis.fetch = async (url, init) => {
+    if (String(url).includes("/turnstile/")) return new Response(JSON.stringify({ success: true }));
+    outbound.push({ url: String(url), init });
+    return new Response("{}", { status: 200 });
+  };
 });
 
 const post = (body, ip = "1.1.1.1") =>
   worker.fetch(new Request("https://x.test/api/contact", {
     method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": ip }, body: typeof body === "string" ? body : JSON.stringify(body),
   }), env);
-const good = { from_name: "Ada Lovelace", from_email: "ada@example.com", lead_type: "client", message: "Need a RAG prototype." };
+const good = { from_name: "Ada Lovelace", from_email: "ada@example.com", lead_type: "client", message: "Need a RAG prototype.", turnstile_token: "tok" };
 const count = async () => (await env.DB.prepare("SELECT COUNT(*) n FROM leads").first()).n;
 
 test("valid lead is stored in D1 with status new, mock notify, no outbound calls", async () => {
@@ -69,7 +74,8 @@ test("with provider env: exactly one email, to the owner only, never to the visi
 
 test("lead is stored even when the email provider fails", async () => {
   env = { ...env, RESEND_API_KEY: "re_test", CONTACT_TO_EMAIL: "o@example.com", CONTACT_FROM_EMAIL: "s@example.com" };
-  globalThis.fetch = async () => new Response("no", { status: 500 });
+  const turnstile = globalThis.fetch;
+  globalThis.fetch = async (url) => (String(url).includes("resend.com") ? new Response("no", { status: 500 }) : turnstile(url));
   assert.equal((await post(good)).status, 200);
   assert.equal((await env.DB.prepare("SELECT notify_status s FROM leads").first()).s, "failed");
 });
@@ -106,14 +112,25 @@ test("rate limit is per IP: 5 per window, a different IP has its own bucket", as
   assert.equal(await count(), 6);
 });
 
-test("turnstile: skipped without a secret, enforced with one", async () => {
-  assert.equal((await post(good)).status, 200);
-  env = { ...env, TURNSTILE_SECRET: "ts_secret" };
-  assert.equal((await post(good, "4.4.4.4")).status, 400); // no token
-  globalThis.fetch = async () => new Response(JSON.stringify({ success: true }));
-  assert.equal((await post({ ...good, turnstile_token: "tok" }, "5.5.5.5")).status, 200);
+test("turnstile: no secret, no token or a failed check all refuse the message", async () => {
+  assert.equal((await post({ ...good, turnstile_token: undefined }, "4.4.4.4")).status, 400);
   globalThis.fetch = async () => new Response(JSON.stringify({ success: false }));
-  assert.equal((await post({ ...good, turnstile_token: "tok" }, "6.6.6.6")).status, 400);
+  assert.equal((await post(good, "6.6.6.6")).status, 400);
+  env = { ...env, TURNSTILE_SECRET: undefined };
+  assert.equal((await post(good, "7.7.7.7")).status, 400);
+  assert.equal(await count(), 0);
+});
+
+test("when Turnstile or D1 is down the form gets a JSON 503 and nothing is stored", async () => {
+  globalThis.fetch = async () => { throw new Error("network down"); };
+  const res = await post(good);
+  assert.equal(res.status, 503);
+  assert.match((await res.json()).error, /unavailable/);
+  assert.equal(await count(), 0);
+  const noDb = { ...env, DB: { prepare: () => { throw new Error("D1 down"); } } };
+  const res2 = await worker.fetch(new Request("https://x.test/api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(good) }), noDb);
+  assert.equal(res2.status, 503);
+  assert.match((await res2.json()).error, /unavailable/);
 });
 
 test("admin: needs the secret; lists leads; approving sets approved_at", async () => {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { motion, useInView } from "framer-motion";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import LiquidGlass from "./LiquidGlass";
 import Icon from "./Icon";
@@ -9,18 +9,18 @@ const ROLES = ["agent harnesses", "RAG systems", "full-stack AI products"];
 // Typed and erased a letter at a time. It has a line to itself, so its width never moves anything else. Off screen it rests: the scene needs the frames.
 const RoleTyping = () => {
   const [{ i, n, back }, set] = useState({ i: 0, n: 0, back: false });
-  const line = useRef(null), seen = useInView(line);
+  const line = useRef(null), seen = useInView(line), still = useReducedMotion(); // still: the first role stays written, nothing types
   useEffect(() => {
-    if (!seen) return;
+    if (!seen || still) return;
     const full = n === ROLES[i].length;
     const next = back ? (n ? { i, n: n - 1, back } : { i: (i + 1) % ROLES.length, n: 0, back: false }) : full ? { i, n, back: true } : { i, n: n + 1, back };
     const id = setTimeout(() => set(next), back ? (n ? 35 : 350) : full ? 1800 : 75);
     return () => clearTimeout(id);
-  }, [i, n, back, seen]);
+  }, [i, n, back, seen, still]);
   return (
     <p ref={line} className="mt-2 text-sm leading-[1.5] whitespace-nowrap font-mono text-neutral-300 lg:mt-5 lg:text-base xl:text-xl">
       <span className="sr-only">I build {ROLES.join(", ")}</span>
-      <span aria-hidden="true">I build <span className="text-aqua">{ROLES[i].slice(0, n)}</span>{seen && <span className="caret" />}</span>
+      <span aria-hidden="true">I build <span className="text-aqua">{still ? ROLES[0] : ROLES[i].slice(0, n)}</span>{seen && !still && <span className="caret" />}</span>
     </p>
   );
 };

@@ -5,7 +5,7 @@ const LEAD_TYPES = ["job", "client", "other"];
 const STATUSES = ["new", "approved", "replied", "archived"];
 
 const json = (body, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
 
 const isLine = (v, max) => typeof v === "string" && v.trim().length > 0 && v.length <= max && !/[\r\n]/.test(v);
 const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
@@ -27,7 +27,10 @@ async function overLimit(env, ip) {
 }
 
 async function turnstileOk(env, token, ip) {
-  if (!env.TURNSTILE_SECRET) return true; // no key configured: check skipped (waiting on Jason to create one)
+  if (!env.TURNSTILE_SECRET) { // no secret: refuse, the form never runs without the check
+    console.error("TURNSTILE_SECRET is not set: contact form refuses every message");
+    return false;
+  }
   if (typeof token !== "string" || !token) return false;
   const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
     method: "POST",
@@ -99,7 +102,11 @@ async function handleContact(request, env) {
   }
 
   const notify = await notifyOwner(env, lead);
-  await env.DB.prepare("UPDATE leads SET notify_status = ? WHERE id = ?").bind(notify, lead.id).run();
+  try {
+    await env.DB.prepare("UPDATE leads SET notify_status = ? WHERE id = ?").bind(notify, lead.id).run();
+  } catch (err) {
+    console.error("notify_status update failed:", err.message); // the lead is stored: still a success for the sender
+  }
   return json({ success: true });
 }
 
@@ -135,7 +142,13 @@ async function handleAdmin(request, env, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/contact" && request.method === "POST") return handleContact(request, env);
+    if (url.pathname === "/api/contact" && request.method === "POST") {
+      // D1 or Turnstile being down must reach the form as JSON it can show, not as a platform error page
+      try { return await handleContact(request, env); } catch (err) {
+        console.error("contact failed:", err.message);
+        return json({ error: "The contact form is unavailable right now." }, 503);
+      }
+    }
     if (url.pathname.startsWith("/api/admin/")) return handleAdmin(request, env, url);
     if (url.pathname.startsWith("/api/")) return json({ error: "Not found." }, 404);
     return env.ASSETS.fetch(request);

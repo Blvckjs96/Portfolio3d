@@ -14,7 +14,7 @@ const Footer = lazy(() => import("./sections/Footer"));
 const App = () => {
   const [leadType, setLeadType] = useState("other");
   return (
-    <MotionConfig reducedMotion="never">
+    <MotionConfig reducedMotion="user">
       <a href="#main" className="skip-link">Skip to content</a>
       <GlassDefs />
       <SceneLayer />

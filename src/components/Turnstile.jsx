@@ -9,7 +9,7 @@ const Turnstile = ({ onToken }) => {
     if (!SITE_KEY) return;
     let widget;
     const mount = () => {
-      widget = window.turnstile.render(box.current, { sitekey: SITE_KEY, callback: onToken, "expired-callback": () => onToken("") });
+      widget = window.turnstile.render(box.current, { sitekey: SITE_KEY, theme: "dark", callback: onToken, "expired-callback": () => onToken("") });
     };
     if (window.turnstile) mount();
     else {

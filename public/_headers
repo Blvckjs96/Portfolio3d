@@ -1,0 +1,12 @@
+# Applied by Cloudflare to every static file. /api/* answers set their own headers in worker/index.js.
+# The CSP lists what the page loads: Turnstile (script and frame), Cloudflare Web Analytics (script and beacon),
+# the Basis texture transcoder (WebAssembly in a blob: worker) and the model's embedded images (blob:).
+# shortcut: 'unsafe-eval' is there only because three's Basis transcoder builds its bindings with new Function inside
+# that worker (the character's textures fail without it). Inline scripts and other script hosts stay blocked.
+# Drop it once the transcoder is rebuilt without dynamic execution or the textures stop being KTX2.
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-eval' https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data: https://cloudflareinsights.com; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'

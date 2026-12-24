@@ -9,6 +9,7 @@
 const HAND = {
   rest: [12, 14, 8, 0, 15, 17, 9, 0, 18, 19, 10, 0, 20, 20, 10, 0, 0, 5, 5, 0, 0],
   open: [4, 6, 3, -3, 2, 5, 3, 0, 4, 7, 4, 2, 7, 10, 6, 5, -10, -2, -4, -10, 0],      // controls: open, never rigid
+  loose: [18, 22, 12, 0, 22, 26, 14, 0, 27, 30, 16, 1, 32, 33, 17, 3, 2, 10, 10, -2, 0], // a held gesture between two words
   touch: [4, 8, 5, -2, 8, 14, 8, 0, 34, 44, 24, 1, 44, 50, 26, 3, 4, 18, 18, 6, 8],      // two fingers on a pane of glass
   shake: [10, 10, 6, -2, 9, 10, 6, 0, 11, 12, 7, 1, 14, 14, 8, 3, -12, -6, 2, -14, -4], // offered: flat, thumb up
   point: [0, 3, 2, 0, 70, 92, 52, 0, 74, 94, 52, 0, 76, 92, 50, 0, 3, 46, 33, 27, 23],  // one finger
@@ -33,8 +34,13 @@ export const RATE = Float32Array.from({ length: SIZE }, (_, i) => (i < 24 ? 24 :
 const add = (v, i, x, y, z) => { v[i] += x; v[i + 1] += y; v[i + 2] += z; };
 const ease = (x) => { const u = Math.min(1, Math.max(0, x)); return u * u * u * (u * (u * 6 - 15) + 10); };
 // a presenter's hands: they arrive, hold still, and come down once on the word that counts. Nothing sways.
+// Between the words the fingers hang loose; on the word they open.
 const hit = (at, from) => ease((at - from) / 0.2) - ease((at - from - 0.45) / 0.5);
-const stress = (arms, times, k = 0.06) => (v, t, u, at) => { const h = times.reduce((n, x) => n + hit(at, x), 0); for (const s of arms) add(v, AT[s], 0, -h * k, h * k * 0.5); v[AT.head] -= h * 0.035; };
+const stress = (arms, times, k = 0.06) => (v, t, u, at) => {
+  const h = times.reduce((n, x) => n + hit(at, x), 0), slack = 0.8 * (1 - Math.min(1, h));
+  for (const s of arms) { add(v, AT[s], 0, -h * k, h * k * 0.5); for (let i = 0, o = AT["hand" + s]; i < 21; i++) v[o + i] += (HAND.loose[i] - v[o + i]) * slack; }
+  v[AT.head] -= h * 0.035;
+};
 const nods = (v, at, from) => { const u = (at - from) / 0.9; if (u > 0 && u < 1) v[AT.head] -= Math.sin(u * Math.PI) * 0.13; };
 const mirror = (a) => a.map(([x, y, z]) => [-x, y, z]);
 const both = (L, h) => ({ L, R: mirror(L), hl: h, hr: h });

@@ -101,6 +101,9 @@ export function feed(u, flow, i, chapter) {
   const mine = flow.target === i; u.show.value = weight(chapter); u.on.value = mine ? flow.on : 0; u.head.value = mine ? flow.head : 2;
 }
 
+// the place a project's screen takes, and how far back it stands there: the first n get a place each, the rest stand behind, filling from the last place back
+export const seat = (i, n) => (i < n ? [i, 0] : [n - 1 - ((i - n) % n), 1 + Math.floor((i - n) / n)]);
+
 export const glide = (x) => x * x * x * (x * (x * 6 - 15) + 10); // starts and ends at rest, without a jolt
 export const smooth = (x) => x * x * (3 - 2 * x);
 export const clamp01 = (x) => Math.min(1, Math.max(0, x));

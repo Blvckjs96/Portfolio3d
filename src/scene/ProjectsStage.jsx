@@ -4,20 +4,20 @@ import * as THREE from "three";
 import { Beam, Slab } from "./Glass";
 import { NODES, drawIcon } from "../lib/icons";
 import { featuredProjects } from "../constants";
-import { caseRect, setStage, shortName, useStage } from "../lib/stage";
-import { CORE, DISPLAY, clamp01, glide, MONO, TEAL_GLOW, faceUniforms, feed, power, traffic, onGlass, sceneState, shade, smooth, useCanvasTexture, weight, wrapText, TEXT } from "./shared";
+import { caseRect, setStage, useStage } from "../lib/stage";
+import { CORE, DISPLAY, clamp01, glide, MONO, TEAL_GLOW, faceUniforms, feed, power, traffic, onGlass, sceneState, seat, shade, smooth, useCanvasTexture, weight, wrapText, TEXT } from "./shared";
 
 const W = 4.1, H = 2.9;
-// an arc around him: one screen at each side, the middle one closest
-const DESKTOP = [{ p: [-7.0, 6.6, 10.6], r: 0.24, s: 0.95 }, { p: [1.0, 8.1, 9.2], r: -0.04, s: 1.04 }, { p: [5.4, 6.2, 10.4], r: -0.34, s: 0.9 }];
-const MOBILE = [{ p: [-5.15, 10.2, 10.8], r: 0.2, s: 0.82 }, { p: [-1.25, 9.5, 11.1], r: -0.2, s: 0.82 }, { p: [-1.45, 2.25, 13.6], r: -0.16, s: 0.82 }];
-// more projects than places: the rest stand behind the last one like cards in a wallet. Each shows one strip over the one in front,
-// with its icon and its name whole on one line: nothing on it is cut by the screen before it
-// shortcut: three deep, the ones behind that are hidden until their name is pressed
-const LAST = DESKTOP.length - 1, DEEP = 3, TAB = [0.04, 0.62, -0.3], HEAD = (H * 256) / 724;
+// a place of its own for every screen, in the room the page leaves free around him. f is the side a stack leans to there, away from its neighbours
+const DESKTOP = [{ p: [-7.0, 6.6, 10.6], r: 0.24, s: 0.95 }, { p: [1.0, 8.1, 9.2], r: -0.04, s: 1.04, f: -1 }, { p: [5.4, 7.2, 10.4], r: -0.34, s: 0.9, f: -1 }, { p: [5.1, 3.8, 10.9], r: -0.34, s: 0.9, f: -1 }, { p: [-7.2, 3.1, 11.0], r: 0.24, s: 0.9 }, { p: [1.2, 1.15, 11.6], r: -0.1, s: 0.85, f: -1 }];
+const MOBILE = [{ p: [-5.15, 10.2, 10.8], r: 0.2, s: 0.82, f: -1 }, { p: [-1.25, 9.5, 11.1], r: -0.2, s: 0.82 }, { p: [-1.45, 2.25, 13.6], r: -0.16, s: 0.82, f: -1 }, { p: [-5.75, 6.4, 10.8], r: 0.2, s: 0.72 }];
+// more projects than places: the rest stand behind a placed one, each a step up and to the side, so one corner of it shows, with its icon.
+// Pointing at one brings it to the front: it slides out from under the others and settles on top. Each keeps its own place across and only
+// the order in depth changes, so the one pointed at stays under the pointer and the stack can not flip back and forth
+const FAN = [0.6, 0.52, -0.34], SWITCH = 0.55;
 const ART = { argo: "workflow", "ai-therapist": "face", musicbox: "atom", "feathers-n-fins": "utensils" }; // by project, so the list can be put in any order
 
-function Screen({ i, at, tab, small, live, flow }) {
+function Screen({ i, at, slot, layer, top, raise, small, live, flow }) {
   const g = useRef(), [hover, setHover] = useState(false), open = useStage("project") === i;
   const item = featuredProjects[i];
   const paint = useMemo(() => (c, w, h) => {
@@ -36,30 +36,27 @@ function Screen({ i, at, tab, small, live, flow }) {
     c.font = `600 ${small ? 62 : 42}px ${TEXT}`; c.fillStyle = "#63e4ec"; c.fillText("View case  →", x, h - 70);
   }, [item, small]);
   const tex = useCanvasTexture(1024, 724, paint);
-  // the strip a screen shows from behind: as tall as the step between two screens, drawn at the scale of the face
-  const head = useCanvasTexture(1024, 256, useMemo(() => (c, w) => {
-    const strip = (TAB[1] / (H * at.s)) * 724, y = strip * 0.47, px = strip * 0.44, name = shortName(item.title), room = w - 62 * 2 - px * 1.5;
-    drawIcon(c, NODES[ART[item.id]] ?? NODES.boxes, 62, y - px * 0.52, px * 1.05, "#8eeef4", 1.7);
-    c.fillStyle = "#f4fbfc"; c.textBaseline = "middle";
-    for (let f = px; f > 24; f -= 4) { c.font = `600 ${f}px ${DISPLAY}`; if (c.measureText(name).width <= room) break; } // a long name gets smaller, never cut
-    c.fillText(name, 62 + px * 1.5, y);
-  }, [item, at]));
   const uniforms = useMemo(() => faceUniforms(W, H), []), back = useCanvasTexture(512, 362, useMemo(() => (c, w, h) => {
-    if (i < LAST) return shade(c, w, h, 0.8);
-    c.fillStyle = "rgba(3,14,18,0.9)"; c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, 20); c.fill(); // a tab: dark up to its edges, its title may lie over his white shirt
+    if (i < 2) return shade(c, w, h, 0.8);
+    c.fillStyle = "rgba(3,14,18,0.9)"; c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, 20); c.fill(); // the lower places: dark up to the edges, the title may lie over his white shirt or the bright floor
   }, [i])), dark = useRef();
-  const m = useMemo(() => ({ u: 0, dim: 1, hover: 0, pos: new THREE.Vector3(), q: new THREE.Quaternion(), q0: new THREE.Quaternion(), e: new THREE.Euler(), inv: new THREE.Matrix4(), s: new THREE.Vector3(), home: new THREE.Vector3(), f: new THREE.Vector3() }), []);
-  const art = useRef(), strip = useRef();
+  const m = useMemo(() => ({ u: 0, hover: 0, pos: new THREE.Vector3(), q: new THREE.Quaternion(), q0: new THREE.Quaternion(), e: new THREE.Euler(), inv: new THREE.Matrix4(), s: new THREE.Vector3(), home: new THREE.Vector3(), f: new THREE.Vector3() }), []);
+  const art = useRef(), tag = useRef(), mark = useCanvasTexture(128, 112, useMemo(() => (c) => drawIcon(c, NODES[ART[item.id]] ?? NODES.boxes, 26, 18, 76, "#8eeef4", 1.6), [item]));
   useEffect(() => { caseRect.live = true; return () => { caseRect.live = false; sceneState.focus = null; }; }, []);
   useEffect(() => { if (open) caseRect.of = i; }, [open, i]);
   useFrame(({ clock, camera, size }, dt) => {
-    const o = g.current, t = clock.elapsedTime + i * 2.1, D = THREE.MathUtils.damp, w = power(2);
+    const o = g.current, t = clock.elapsedTime + slot * 2.1, D = THREE.MathUtils.damp, w = power(2);
     // one clock for the whole flight, both ways: the glass, its size and the words on it can not drift apart
     m.u = clamp01(m.u + (open ? dt / 0.95 : -dt / 0.8));
     const k = glide(m.u);
     m.hover = D(m.hover, hover && !open ? 0.45 : 0, 7, dt);
-    m.tab = D(m.tab ?? tab, tab, 5, dt); m.dim = D(m.dim, tab < DEEP ? 1 - tab * 0.15 : 0, 5, dt);
-    m.home.set(at.p[0] + TAB[0] * m.tab, at.p[1] + TAB[1] * m.tab + Math.sin((i < LAST ? t : clock.elapsedTime) * 0.6) * 0.07, at.p[2] + TAB[2] * m.tab + m.hover);
+    // its turn in the stack: one clock per change, so the one coming forward and the one going back cross at the same moment
+    const far = Math.abs(layer - top), lean = (at.f ?? 1) * at.s;
+    if (m.far !== far) { m.from = m.b ?? far; m.s = m.b === undefined ? 1 : 0; m.far = far; m.way = Math.sign(layer - (m.top ?? top)); }
+    m.top = top; m.s = clamp01(m.s + dt / SWITCH);
+    const p = glide(m.s), out = far < m.from ? Math.sin(Math.PI * p) * 0.42 : 0, side = Math.sign(layer - top) || 1;
+    m.b = m.from + (far - m.from) * p;
+    m.home.set(at.p[0] + lean * (FAN[0] * layer + m.way * out), at.p[1] + at.s * (FAN[1] * layer + m.way * out) + Math.sin(t * 0.6) * 0.07, at.p[2] + FAN[2] * m.b + m.hover + out * 0.5);
     m.q0.setFromEuler(m.e.set(-sceneState.py * 0.05, at.r + sceneState.px * 0.08, 0));
     if (k < 0.0005) { o.quaternion.copy(m.q0); o.scale.setScalar(at.s); o.position.copy(m.home); } else {
       // to the place the page keeps free, measured from the lens: first across, behind him, then forward, so it never sweeps over his face
@@ -77,16 +74,17 @@ function Screen({ i, at, tab, small, live, flow }) {
     if (k <= 0.001) uniforms.size.value.set(W, H);
     uniforms.hover.value = D(uniforms.hover.value, hover || open ? 1 : 0, 6, dt);
     uniforms.sweep.value = o.rotation.y * 1.6 + Math.sin(t * 0.35) * 0.4;
-    const face = (1 - smooth(clamp01((m.u - 0.14) / 0.34))) * weight(2) * m.dim, behind = smooth(clamp01(m.tab)); // going behind, the face gives way to the strip
-    art.current.material.opacity = face * (1 - behind); strip.current.material.opacity = face * behind; dark.current.material.opacity = weight(2) * Math.min(1, m.dim * 2); // dark enough behind a tab too: his shirt is white
-    uniforms.show.value = w * m.dim * (1 + (flow.target === i ? flow.lit : 0) * 0.3);
+    const behind = smooth(clamp01(m.b)), face = (1 - smooth(clamp01((m.u - 0.14) / 0.34))) * weight(2); // behind another, the face gives way to the icon in the corner that shows
+    art.current.material.opacity = face * (1 - behind); dark.current.material.opacity = weight(2);
+    tag.current.material.opacity = face * behind; tag.current.position.set((side * (at.f ?? 1) * (W - FAN[0])) / 2, (side * (H - FAN[1])) / 2, 0.1);
+    uniforms.show.value = w * (1 - 0.3 * behind) * (1 + (flow.target === i ? flow.lit : 0) * 0.3);
     o.getWorldPosition(live);
     if (open) sceneState.point = live;
     else if (hover) sceneState.focus = live;
   });
   return (
     <group ref={g} position={at.p}
-      onPointerOver={(e) => { if (weight(2) < 0.7 || !onGlass(e)) return; e.stopPropagation(); setHover(true); document.body.style.cursor = "pointer"; }}
+      onPointerOver={(e) => { if (weight(2) < 0.7 || !onGlass(e)) return; e.stopPropagation(); setHover(true); raise(); document.body.style.cursor = "pointer"; }}
       onPointerOut={() => { setHover(false); sceneState.focus = null; document.body.style.cursor = ""; }}
       onClick={(e) => { if (weight(2) < 0.7 || !onGlass(e)) return; e.stopPropagation(); setStage({ project: i }); }}>
       <Slab chapter={2} w={W} h={H} uniforms={uniforms}>
@@ -95,7 +93,7 @@ function Screen({ i, at, tab, small, live, flow }) {
           <planeGeometry args={[W, H]} />
           <meshBasicMaterial map={tex} transparent toneMapped={false} depthWrite={false} />
         </mesh>
-        <mesh ref={strip} renderOrder={3} position={[0, (H - HEAD) / 2, 0.1]} raycast={() => null}><planeGeometry args={[W, HEAD]} /><meshBasicMaterial map={head} transparent toneMapped={false} depthWrite={false} /></mesh>
+        <mesh ref={tag} renderOrder={3} raycast={() => null}><planeGeometry args={[FAN[0], FAN[1]]} /><meshBasicMaterial map={mark} transparent toneMapped={false} depthWrite={false} /></mesh>
       </Slab>
       <Beam face={uniforms} w={W} h={H} seed={i} drive={(u) => feed(u, flow, i, 2)} />
     </group>
@@ -104,9 +102,12 @@ function Screen({ i, at, tab, small, live, flow }) {
 
 // Projects: clear screens in an arc in front of the core, projected by it. He only gestures.
 export default function ProjectsStage({ isMobile }) {
-  const at = isMobile ? MOBILE : DESKTOP, open = useStage("project");
+  const at = isMobile ? MOBILE : DESKTOP, open = useStage("project"), [front, setFront] = useState({}), busy = useRef({});
+  const seats = useMemo(() => featuredProjects.map((_, i) => seat(i, at.length)), [at]);
+  if (open >= 0 && (front[seats[open][0]] ?? 0) !== seats[open][1]) setFront({ ...front, [seats[open][0]]: seats[open][1] }); // the chosen one comes to the front of its stack
+  // one change at a time in a stack: while two screens cross, the pointer may pass over the other one
+  const raise = (slot, layer) => { const now = performance.now(); if ((front[slot] ?? 0) === layer || now < (busy.current[slot] ?? 0)) return; busy.current[slot] = now + SWITCH * 1000; setFront((f) => ({ ...f, [slot]: layer })); };
   const live = useMemo(() => featuredProjects.map(() => new THREE.Vector3()), []), flow = useMemo(() => ({ target: 0, lit: 0, on: 0, head: 2, from: 0 }), []);
-  const [top, setTop] = useState(LAST); if (open >= LAST && top !== open) setTop(open); // the chosen one comes home to the front of the tabs
   // a choice starts a round of its own: the core projects the chosen screen as it comes forward
   useFrame(({ clock }) => {
     const t = clock.elapsedTime; if (flow.open !== open) { flow.open = open; flow.from = t; }
@@ -114,7 +115,7 @@ export default function ProjectsStage({ isMobile }) {
   }, -1);
   return (
     <group>
-      {featuredProjects.map((p, i) => <Screen key={p.id} i={i} at={at[Math.min(i, LAST)]} tab={i < LAST || i === top ? 0 : i - LAST + (i < top ? 1 : 0)} small={isMobile} live={live[i]} flow={flow} />)}
+      {featuredProjects.map((p, i) => <Screen key={p.id} i={i} at={at[seats[i][0]]} slot={seats[i][0]} layer={seats[i][1]} top={front[seats[i][0]] ?? 0} raise={() => raise(...seats[i])} small={isMobile} live={live[i]} flow={flow} />)}
     </group>
   );
 }

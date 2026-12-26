@@ -36,7 +36,7 @@ export const STAND = {
 };
 // Experience on a phone, from the top down: heading, the years, all of him, the open box, the buttons. A wider lens, shifted, makes the room:
 // no camera could step back that far in here. top and bottom are where the heading ends and the buttons begin (pixels).
-export const phone = { zoom: 1, shift: 0, place: () => 1 };
+export const phone = { zoom: 1, shift: 0, aside: 0, place: () => 1 };
 // Home on a phone fills whatever the text card leaves free: the room under it, or on a phone held sideways the room beside it.
 // card: its right edge, the page's right edge, its top and its bottom (pixels). Returns how far back the camera stands, the height it looks at,
 // and how far right of the middle the scene sits (pixels). The frame ends a little under the floor, so his shoes show, also when he steps toward the lens.
@@ -46,21 +46,29 @@ export function frameHero([right, edge, top, bottom], vw, vh) {
   return { D, y: 0.5206 * D - 0.75, aside: beside ? (right + edge - vw) / 2 : 0 };
 }
 export const BOX = { w: 4.5, h: 3.6 };
-export function framePhone({ cam, look, jason }, fov, vw, vh, top, bottom) {
-  const p = Math.atan2(cam[1] - look[1], cam[2] - look[2]), away = cam[2] - jason[1], wide = Math.min(vw - 32, Math.max(340, Math.min(400, (bottom - top) * 0.68))), row = Math.max(0, Math.min(66, (bottom - top - 480) * 2));
-  const at = (y) => Math.tan(Math.atan2(y - cam[1], away) + p), head = top + row + 6, feet = bottom - (wide * BOX.h) / BOX.w - 10;
+// Held sideways there is no room under him. side is where the words at the left end (pixels): he stands beside them, as tall as the screen allows,
+// and the open box lands beside him. A narrow screen keeps the box readable and makes him smaller.
+export function framePhone({ cam, look, jason }, fov, vw, vh, top, bottom, side = 0) {
+  const p = Math.atan2(cam[1] - look[1], cam[2] - look[2]), away = cam[2] - jason[1], room = vw - 12 - side;
+  const wide = side ? Math.min(400, (bottom - top) * (BOX.w / BOX.h), Math.max(260, room - 0.36 * (bottom - top - 16))) : Math.min(vw - 32, Math.max(340, Math.min(400, (bottom - top) * 0.68)));
+  const row = side ? 0 : Math.max(0, Math.min(66, (bottom - top - 480) * 2)), feet = bottom - (side ? 0 : (wide * BOX.h) / BOX.w) - 10;
+  const at = (y) => Math.tan(Math.atan2(y - cam[1], away) + p), head = side ? Math.max(top + 6, feet - Math.max(120, (room - wide) / 0.36)) : top + row + 6;
   const F = (feet - head) / (at(7.7) - at(-0.2)), mid = head + F * at(7.7);
-  const put = (out, x, y, d) => { const u = (-(y - mid) / F) * d; return out.set(cam[0] + ((x - vw / 2) / F) * d, cam[1] + u * Math.cos(p) - d * Math.sin(p), cam[2] - u * Math.sin(p) - d * Math.cos(p)); };
+  // the pixel the lens points at: the middle of the screen, or sideways the one that puts him in the middle of the room the box leaves
+  const axis = side ? side + (room - wide) / 2 - ((jason[0] - cam[0]) * F) / away : vw / 2;
+  const put = (out, x, y, d) => { const u = (-(y - mid) / F) * d; return out.set(cam[0] + ((x - axis) / F) * d, cam[1] + u * Math.cos(p) - d * Math.sin(p), cam[2] - u * Math.sin(p) - d * Math.cos(p)); };
   const deep = (y) => { const k = ((y - mid) / F) * Math.cos(p) + Math.sin(p); return k > 0.01 ? (cam[1] - 0.2) / k : 99; }; // as far off as it can be without sinking into the floor
-  phone.zoom = (F * 2 * Math.tan((fov * Math.PI) / 360)) / vh; phone.shift = mid - vh / 2;
+  phone.zoom = (F * 2 * Math.tan((fov * Math.PI) / 360)) / vh; phone.shift = mid - vh / 2; phone.aside = axis - vw / 2;
   // Where box i is when it is u of the way forward; returns its scale. It goes round him, never across: out to the edge on its side, down along it,
   // and it only grows once its top is below his feet. While any of it is above them it is further off than he is.
-  const tall = BOX.h / BOX.w, gap = (vw - wide) / 2, tiny = wide / 4 - 6;
-  phone.place = (out, i, side, u) => {
-    const w = tiny + (wide - tiny) * smooth(clamp01((u - 0.55) / 0.45)), high = top + 34 - tiny * tall / 2, y = high + (feet + 10 - high) * smooth(clamp01(u / 0.6)) + (w * tall) / 2;
-    const seat = vw / 2 + (i - 1.5) * (wide / 4), x = seat + (vw / 2 + side * (vw / 2 - gap - w / 2) - seat) * smooth(clamp01(u / 0.35)), d = Math.min(34 - 6 * Math.sin(Math.PI * u), deep(y + (w * tall) / 2));
+  // seats: the middle of the row the boxes wait in. lane and land: the middle and the top of the place the open one comes to
+  const tall = BOX.h / BOX.w, tiny = wide / 4 - 6, seats = side ? side + room / 2 : vw / 2, lane = side ? vw - 12 - wide / 2 : vw / 2, land = side ? bottom - wide * tall : feet + 10;
+  phone.place = (out, i, way, u) => {
+    const w = tiny + (wide - tiny) * smooth(clamp01((u - 0.55) / 0.45)), high = top + 34 - tiny * tall / 2, y = high + (land - high) * smooth(clamp01(u / 0.6)) + (w * tall) / 2;
+    const seat = seats + (i - 1.5) * (wide / 4), x = seat + (lane + (way * (wide - w)) / 2 - seat) * smooth(clamp01(u / 0.35)), d = Math.min(34 - 6 * Math.sin(Math.PI * u), deep(y + (w * tall) / 2));
     put(out, x, y, d); return (w * d) / (F * BOX.w);
   };
+  return { wide, head, feet }; // pixels: the open box's width, the rows of the top of his head and of the floor
 }
 export const CORE = new THREE.Vector3(0, 4.7, 0);
 

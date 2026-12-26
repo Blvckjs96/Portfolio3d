@@ -37,6 +37,14 @@ export const STAND = {
 // Experience on a phone, from the top down: heading, the years, all of him, the open box, the buttons. A wider lens, shifted, makes the room:
 // no camera could step back that far in here. top and bottom are where the heading ends and the buttons begin (pixels).
 export const phone = { zoom: 1, shift: 0, place: () => 1 };
+// Home on a phone fills whatever the text card leaves free: the room under it, or on a phone held sideways the room beside it.
+// card: its right edge, the page's right edge, its top and its bottom (pixels). Returns how far back the camera stands, the height it looks at,
+// and how far right of the middle the scene sits (pixels). The frame ends a little under the floor, so his shoes show, also when he steps toward the lens.
+export function frameHero([right, edge, top, bottom], vw, vh) {
+  const beside = edge - right > vh - bottom, free = Math.max(0.3, 1 - (beside ? top : bottom) / vh);
+  const D = Math.min(19, Math.max(10.2 / free, 6.6 / ((beside ? edge - right : vw) / vh)) / 1.041);
+  return { D, y: 0.5206 * D - 0.75, aside: beside ? (right + edge - vw) / 2 : 0 };
+}
 export const BOX = { w: 4.5, h: 3.6 };
 export function framePhone({ cam, look, jason }, fov, vw, vh, top, bottom) {
   const p = Math.atan2(cam[1] - look[1], cam[2] - look[2]), away = cam[2] - jason[1], wide = Math.min(vw - 32, Math.max(340, Math.min(400, (bottom - top) * 0.68))), row = Math.max(0, Math.min(66, (bottom - top - 480) * 2));

@@ -12,7 +12,7 @@ import AboutStage from "./AboutStage";
 import TimelineStage from "./TimelineStage";
 import SignalStage from "./SignalStage";
 import Core from "./Core";
-import { AZ, BG, CHAPTERS, STAND, STEP, TEAL, awayFrom, clamp01, framePhone, hallCube, lap, phone, sceneState, smooth } from "./shared";
+import { AZ, BG, CHAPTERS, STAND, STEP, TEAL, awayFrom, clamp01, frameHero, framePhone, hallCube, lap, phone, sceneState, smooth } from "./shared";
 
 const ACES = 6; // ToneMappingMode.ACES_FILMIC of postprocessing, which is not a direct dependency
 const UP = new THREE.Vector3(0, 1, 0);
@@ -37,7 +37,7 @@ function useTilt() {
 
 function Rig({ isMobile }) {
   const tilt = useTilt();
-  const m = useRef({ jump: null, shown: [], spans: CHAPTERS.map(() => [0, 0]), n: 0, low: [], card: 352, at: 0 });
+  const m = useRef({ jump: null, shown: [], spans: CHAPTERS.map(() => [0, 0]), n: 0, low: [], card: [370, 390, 81, 352], at: 0 });
   const { scene } = useThree();
   const tmp = useMemo(() => ({ cams: CHAPTERS.map(V), looks: CHAPTERS.map(V), cam: V(), look: V() }), []);
   useEffect(() => {
@@ -54,7 +54,7 @@ function Rig({ isMobile }) {
       if (isMobile && picks) framePhone(STAND.mobile[3], state.camera.fov, window.innerWidth, vh, head.offsetTop + head.offsetHeight, picks.offsetTop - 22);
       // how far down the words reach beyond 390x844: short phones, a Dynamic Island or one more line all push the scene the same way
       [[2, "#projects .chapter-pin > *", 0.195], [4, "#contact .chapter-text", 0.26]].forEach(([i, q, usual]) => { const el = document.querySelector(q); M.low[i] = el ? THREE.MathUtils.clamp((el.offsetTop + el.offsetHeight) / vh - usual, 0, 0.1) : 0; });
-      if (card) M.card = card.offsetTop + card.offsetHeight;
+      if (card) { const home = card.parentElement; M.card = [card.offsetLeft + card.offsetWidth, home.offsetLeft + home.offsetWidth, card.offsetTop, card.offsetTop + card.offsetHeight]; } // the card's right edge, the page's, the card's top and bottom
     }
     // a chapter holds still while its page is pinned; the camera travels during the screen in between
     let target = 0, hold = 0;
@@ -88,8 +88,7 @@ function Rig({ isMobile }) {
     // on a narrow desktop window the text card covers more of the frame: look further left, so he stays beside it
     if (!isMobile) [0, 8, 0, 0, 4].forEach((k, i) => { cams[i].x -= (wide - 1) * k; looks[i].x -= (wide - 1) * k; });
     if (isMobile) {
-      // the hero fills whatever the text card leaves free
-      const free = Math.max(0.3, 1 - M.card / vh), D = Math.min(19, Math.max(9.6 / free, 6.6 / aspect) / 1.041), y0 = 5.2 + (1 - free) * 0.5206 * D;
+      const { D, y: y0, aside } = frameHero(M.card, window.innerWidth, vh); M.aside = aside;
       looks[0].y = y0; cams[0].y = y0 + 0.7; cams[0].z = looks[0].z + D;
       // the heading needs the top: the scene sinks a little and steps back
       for (const i of [2, 4]) { const low = M.low[i] ?? 0; cams[i].sub(looks[i]).multiplyScalar(1 + low * 1.6).add(looks[i]); const d = low * (i === 4 ? 17 : 11); cams[i].y += d; looks[i].y += d; }
@@ -111,7 +110,7 @@ function Rig({ isMobile }) {
     cam.x += sceneState.px * 0.9 * calm; cam.y += sceneState.py * 0.4 * calm;
     cam.applyAxisAngle(UP, sceneState.az); look.applyAxisAngle(UP, sceneState.az);
     state.camera.position.copy(cam); state.camera.lookAt(look);
-    if (isMobile) { const c = state.camera, w = window.innerWidth; c.zoom = 1 + (phone.zoom - 1) * lens; c.setViewOffset(w, vh, 0, -phone.shift * lens, w, vh); }
+    if (isMobile) { const c = state.camera, w = window.innerWidth; c.zoom = 1 + (phone.zoom - 1) * lens; c.setViewOffset(w, vh, -M.aside * smooth(clamp01(1 - awayFrom(0))), -phone.shift * lens, w, vh); }
     scene.environmentRotation.set(0, sceneState.az, 0); // the soft studio light on him travels with the camera
   }, -2);
   return null;

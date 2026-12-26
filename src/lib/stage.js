@@ -9,6 +9,9 @@ export const getStage = () => state;
 export const setStage = (patch) => { state = { ...state, ...patch }; subs.forEach((f) => f()); };
 export const useStage = (key) => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => state[key]);
 
+// the short name of a project: on its button and on the strip its screen shows from behind another
+export const shortName = (title) => title.replace(/ (POS System|Interactive)$/, "");
+
 // the case study: the page says where the glass has to land (pixels), the canvas carries the words along with the glass
 export const caseRect = { current: null, el: null };
 

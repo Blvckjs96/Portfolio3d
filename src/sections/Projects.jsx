@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Atom, ScanFace, Utensils, Workflow, X } from "lucide-react";
+import { Atom, Boxes, ScanFace, Utensils, Workflow, X } from "lucide-react";
 import { featuredProjects } from "../constants";
 import Icon from "../components/Icon";
 import LiquidGlass from "../components/LiquidGlass";
-import { caseRect, setStage, useStage } from "../lib/stage";
+import { caseRect, setStage, shortName, useStage } from "../lib/stage";
 
-const ICONS = [Workflow, ScanFace, Atom, Utensils];
+const ICONS = { argo: Workflow, "ai-therapist": ScanFace, musicbox: Atom, "feathers-n-fins": Utensils }, iconOf = (p) => ICONS[p.id] ?? Boxes; // a project added later has a plain icon until one is picked for it
 
 // phones show the names four to a page
 const PAGES = featuredProjects.reduce((all, p, i) => (i % 4 ? all.at(-1).push(p) : all.push([p]), all), []);
@@ -50,7 +50,7 @@ function CaseStudy({ open, flat }) {
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="console-label text-aqua">{p.flagship ? "Flagship · " : ""}{p.status}</p>
-              <h3 id="case-title" className="flex items-center gap-3 mt-2 text-3xl font-semibold md:text-4xl"><Icon icon={ICONS[featuredProjects.indexOf(p)]} size={30} />{p.title}</h3>
+              <h3 id="case-title" className="flex items-center gap-3 mt-2 text-3xl font-semibold md:text-4xl"><Icon icon={iconOf(p)} size={30} />{p.title}</h3>
             </div>
             <LiquidGlass as="button" type="button" radius={999} blur={10} tilt={8} className="cursor-pointer shrink-0" contentClassName="p-3" aria-label="Close case study" onClick={close}>
               <Icon icon={X} size={20} tone="plain" />
@@ -83,7 +83,7 @@ const Projects = () => {
                   return (
                     <li key={p.id}>
                       <LiquidGlass as="button" type="button" radius={999} blur={12} className="pick" aria-haspopup="dialog" onClick={() => setStage({ project: i })}>
-                        <Icon icon={ICONS[i]} size={18} /><span>{p.title.replace(/ (POS System|Interactive)$/, "")}</span>
+                        <Icon icon={iconOf(p)} size={18} /><span>{shortName(p.title)}</span>
                       </LiquidGlass>
                       {flat && <p className="mt-2 text-sm text-neutral-300">{p.summary}</p>}
                     </li>

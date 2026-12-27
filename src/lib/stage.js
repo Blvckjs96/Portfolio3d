@@ -18,5 +18,5 @@ export const caseRect = { current: null, el: null };
 // the years: the canvas moves the page's text along with the glass box it belongs to; drag is how far a finger has pulled the boxes
 export const expCard = { els: [], drag: 0 };
 
-// the line he says at the handshake
-export const speech = { el: null };
+// the line he says at the handshake; line and at (performance.now) are an answer to a visitor's question, said over it for a while
+export const speech = { el: null, line: "", at: 0 };

@@ -13,6 +13,8 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/api/*"]
   },
+  // Workers AI: the character's answers in /api/chat. On the free plan the daily allowance is a hard stop, not a bill.
+  "ai": { "binding": "AI" },
   "d1_databases": [
     {
       "binding": "DB",
@@ -26,6 +28,7 @@
       "workers_dev": true,
       "observability": { "enabled": true },
       "routes": [],
+      "ai": { "binding": "AI" },
       "d1_databases": [
         {
           "binding": "DB",

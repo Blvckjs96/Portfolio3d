@@ -97,7 +97,7 @@ const Contact = ({ leadType, onLeadType }) => {
 
       <div className="chapter-text lg:max-w-[18rem] xl:max-w-[20rem]">
         <h2 id="contact-title" className="chapter-title">Work with me</h2>
-        <p className="mt-3 text-neutral-200 text-pretty">I take freelance full-stack projects and I'm open to full-time roles. Remote, from Texas.</p>
+        <p className="mt-3 text-neutral-200 text-pretty">I take freelance full-stack projects and I'm open to full-time roles. I work remotely from Texas.</p>
         <div className="contact-more">
           <h3 className="mt-5 font-semibold text-aqua">What I build</h3>
           <ul className="grid gap-2 mt-2 text-sm text-neutral-300">{OFFER.map((o) => <li key={o} className="text-pretty">{o}</li>)}</ul>

@@ -21,7 +21,7 @@ const About = () => {
           {/* with 3D on, the photo hangs in the scene as a glass frame */}
           <img src={photo} alt="Jason Nguyen" className={flat ? "mt-5 w-40 rounded-2xl" : "sr-only"} />
           <p className="mt-4 text-neutral-200 text-pretty">
-            Hi, I'm Jason Nguyen, a full-stack developer in Texas. I build web and desktop apps with AI inside them: retrieval over documents, voice, and streaming chat. I've been building since 2023.
+            Hi, I'm Jason Nguyen, a full-stack developer in Texas. I build web and desktop apps with AI inside them: retrieval over documents, voice and streaming chat. I've been building since 2023.
           </p>
           <ol className="grid gap-3 mt-5">
             {STEPS.map((s) => (

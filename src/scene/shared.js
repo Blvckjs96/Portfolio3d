@@ -82,6 +82,13 @@ export const sceneState = {
   jason: new THREE.Vector3(-4.7, 0, 12), handR: new THREE.Vector3(), handL: new THREE.Vector3(), // world
 };
 // the ring is closed: from the last chapter to the first is one step as well
+// The spring his hips ride on, 18 a second and critically damped, moved on by one frame: returns where it is and how fast.
+// It is taken in steps of 17 ms at most. With two steps to every frame it ran away once frames took 92 ms, and he sank through the floor
+export const ride = (x, v, want, dt) => {
+  const n = Math.max(2, Math.ceil(dt / 0.017)), h = dt / n;
+  for (let i = 0; i < n; i++) { v += (324 * (want - x) - 36 * v) * h; x += v * h; }
+  return [x, v];
+};
 export const lap = (n) => ((n % CHAPTERS.length) + CHAPTERS.length) % CHAPTERS.length;
 export const awayFrom = (i) => { const d = Math.abs(sceneState.t - i); return Math.min(d, CHAPTERS.length - d); };
 export const weight = (i) => smooth(clamp01(1 - awayFrom(i) * 1.7));

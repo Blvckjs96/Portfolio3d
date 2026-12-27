@@ -2,6 +2,9 @@
 import { experiences, featuredProjects, mySocials, profile } from "../src/constants/index.js";
 
 export const NO_ANSWER = "I don't have that here. Send me a message and I'll reply by email.";
+// He speaks as Jason, so a visitor who asks gets the truth from the Worker itself: the model answered "I'm Jason Nguyen."
+export const AI_LINE = "I'm an AI that answers from the facts on this site. Jason reads every message sent through the form himself.";
+export const ASKS_IF_AI = /\b(are|r) (you|u) (really |actually )?(an? |the )?(ai|bot|robot|chatbot|human|person|machine|real|llm|gpt|chatgpt)\b|\bis this (an? |the )?(ai|bot|chatbot|real)\b|\b(talking|speaking|chatting) (to|with) (an? |the )?(ai|bot|chatbot|human|person|real)\b/i;
 
 export const FACTS = [
   `About me: ${profile.intro} ${profile.stack}`,

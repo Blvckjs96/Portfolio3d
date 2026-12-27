@@ -34,6 +34,7 @@ A personal portfolio with a 3D hero, an experience timeline and a contact form t
 - **3D Globe**: A turning globe of light points, drawn with Three.js
 - **Contact Form**: Validated, rate-limited and checked by Cloudflare Turnstile; sends the owner one email through Resend, with no auto-reply
 - **Persistent Submissions**: Each valid message is saved to Cloudflare D1 before the email goes out
+- **Ask the Character**: One question at a time, answered by a model on Cloudflare Workers AI from the facts on the site, behind Turnstile and a rate limit
 - **Project Showcase**: Dynamic project gallery with detailed modal views
 - **Experience Timeline**: Visual timeline of professional experiences
 
@@ -119,3 +120,5 @@ npm test
 ```
 
 Secrets the Worker uses on Cloudflare (`wrangler secret put`): `ADMIN_SECRET`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL`, `RESEND_API_KEY`, `TURNSTILE_SECRET` (plus `VITE_TURNSTILE_SITE_KEY` in `.env` or the shell at build time: `vite build` stops without it). Without the email keys the Worker stores the lead and records `notify_status = mock`; without `TURNSTILE_SECRET` it refuses every message, so local runs need Cloudflare's Turnstile test keys in `.dev.vars`. `wrangler.jsonc` holds the D1 ids for production and staging.
+
+The question box calls Workers AI through the `AI` binding in `wrangler.jsonc` and needs no key. `npm run worker:dev` sends its questions to the real model on the logged-in Cloudflare account, so they count against that account's daily allowance.

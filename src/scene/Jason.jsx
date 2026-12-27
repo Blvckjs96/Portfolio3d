@@ -391,8 +391,11 @@ function Jason({ isMobile }) {
       R.told = R.say > 0.03 ? (R.told ?? 0) + dt : 0; R.talk = damp(R.talk ?? 0, R.say > 0.5 ? sayOpen(speech.el.textContent, R.told - 0.2) * 0.85 : 0, 30, dt);
       speech.el.style.opacity = R.say; speech.el.style.visibility = R.say > 0.01 ? "visible" : "hidden";
       // a long answer is wider than the room beside his head: it stays on the screen, clear of the words on the left and under the menu
-      const half = speech.el.offsetWidth / 2 + 8, left = isMobile ? 0 : speech.el.parentElement.querySelector(".chapter-text").getBoundingClientRect().right;
-      speech.el.style.transform = `translate(${Math.min(Math.max(((v.x + 1) / 2) * size.width, left + half), size.width - half)}px, ${Math.max(top + (1 - R.say) * 8, speech.el.offsetHeight + 64)}px) translate(-50%, -100%)`;
+      const words = speech.el.parentElement.querySelector(".chapter-text").getBoundingClientRect(), half = speech.el.offsetWidth / 2 + 8;
+      const x = Math.min(Math.max(((v.x + 1) / 2) * size.width, (isMobile ? 0 : words.right) + half), size.width - half);
+      // on a phone held upright the words and the links sit above him at the same width: the bubble starts under them
+      const roof = isMobile && x - half < words.right && words.left < x + half ? Math.max(64, words.bottom + 8) : 64;
+      speech.el.style.transform = `translate(${x}px, ${Math.max(top + (1 - R.say) * 8, speech.el.offsetHeight + roof)}px) translate(-50%, -100%)`;
     }
 
     const at = { L: sceneState.handL, R: sceneState.handR };

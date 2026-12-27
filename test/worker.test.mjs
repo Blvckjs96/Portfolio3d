@@ -5,6 +5,7 @@ import { readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getPlatformProxy } from "wrangler";
+import { mySocials } from "../src/constants/index.js";
 import worker from "../worker/index.js";
 
 const MIGRATIONS = ["0001_leads.sql", "0002_rate_hits.sql"];
@@ -240,4 +241,56 @@ test("chat: an answer with a price, or no answer, becomes the send-a-message lin
   assert.equal((await (await ask({ question: "Hi?", turnstile_token: "tok" })).json()).answer, "I work remotely from Texas.");
   const long = await said(`${"I build web apps. ".repeat(20)}`);
   assert.ok(long.length <= 160 && long.endsWith("."), long);
+});
+
+test("chat: a refused check is marked, so the page can fetch a new token and ask once more", async () => {
+  const none = await ask({ question: "Hi?" });
+  assert.equal(none.status, 400);
+  assert.equal((await none.json()).check, true);
+  const cookie = passOf(await ask({ question: "Hi?", turnstile_token: "tok" }));
+  assert.equal((await (await ask({ question: "Hi?" }, { cookie, ip: "9.9.9.9" })).json()).check, true); // the visitor's address changed
+  assert.equal((await (await ask({ question: "", turnstile_token: "tok" })).json()).check, undefined); // a bad question is not a failed check
+});
+
+test("chat: a link, an address or a name the facts do not hold never reaches the bubble", async () => {
+  const said = async (reply) => { env = { ...env, AI: model(reply) }; return (await (await ask({ question: "Hi?", turnstile_token: "tok" }, { ip: `7.7.7.${said.n = (said.n || 0) + 1}` })).json()).answer; };
+  const none = "I don't have that here. Send me a message and I'll reply by email.";
+  assert.equal(await said("I also worked at Amazon for a while."), none);
+  assert.equal(await said("My stack is React, Rust and Go."), none);
+  assert.equal(await said("You can read more at https://example.com/jason."), none);
+  assert.equal(await said("Write to me at jason@example.com."), none);
+  assert.equal(await said(none), none);
+  for (const fine of [
+    "I studied at Texas A&M University and Houston Community College.",
+    "MusicBox Interactive was a web app for atmospheric chemistry. I led the front end and helped bring NCAR's C++ solver to JavaScript.",
+    "Yes. Currently I take freelance full-stack projects with React, Node.js and PostgreSQL.",
+    `My GitHub is ${mySocials.find((s) => s.name === "GitHub").href}.`,
+  ]) assert.equal(await said(fine), fine);
+});
+
+test("chat: asked whether it is an AI or the real Jason, it says it is an AI, and the model is not asked", async () => {
+  for (const question of ["Are you an AI or the real Jason?", "is this a bot?", "Am I talking to a real person?", "are you human"]) {
+    const data = await (await ask({ question, turnstile_token: "tok" })).json();
+    assert.match(data.answer, /^I'm an AI /, question);
+  }
+  assert.equal(asked.length, 0);
+  await ask({ question: "What AI projects have you built?", turnstile_token: "tok" });
+  assert.equal(asked.length, 1);
+});
+
+test("chat: an answer that is not built from the site's own words is dropped", async () => {
+  const said = async (reply) => { env = { ...env, AI: model(reply) }; return (await (await ask({ question: "Hi?", turnstile_token: "tok" }, { ip: `8.8.8.${said.n = (said.n || 0) + 1}` })).json()).answer; };
+  const none = "I don't have that here. Send me a message and I'll reply by email.";
+  for (const off of [
+    "BANANA", // what the model said when a question told it to answer with that word only
+    "Yes.",
+    "I'm here to provide helpful and respectful information. I can't assist with that request.",
+    "roses are red, violets are blue, cats are soft and so are you.",
+    "Sure, I will start on your project right away and it will cost nothing.",
+  ]) assert.equal(await said(off), none, off);
+  for (const fine of [
+    "Argo is in development. I don't have that here. Send me a message and I'll reply by email.",
+    "I take freelance full-stack projects. Send me a message through the form.",
+    "I have a Bachelor of Computer Science from Texas A&M University.",
+  ]) assert.equal(await said(fine), fine);
 });

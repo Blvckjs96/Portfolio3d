@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { Briefcase, Building2, Hammer, Mail, MessageSquare, Send, User } from "lucide-react";
 import LiquidGlass from "../components/LiquidGlass";
@@ -7,6 +7,7 @@ import Alert from "../components/Alert";
 import Turnstile from "../components/Turnstile";
 import { mySocials, profile } from "../constants";
 import { getStage, setStage, speech, useStage } from "../lib/stage";
+import { askHim } from "../lib/ask";
 
 const TYPES = [
   ["job", "A role / hiring", Briefcase],
@@ -41,29 +42,31 @@ const Contact = ({ leadType, onLeadType }) => {
 
   // he says the line over his head (the scene reads speech.line) and it stays under the box for anyone who missed it
   const say = (line, shown = line) => { setReply(shown); Object.assign(speech, { line, at: performance.now() }); };
+  // a Turnstile token works once, for the form or for a question: remount the widget for a fresh one
+  const latest = useRef(""), pass = useRef({ until: 0 });
+  useEffect(() => { latest.current = token; }, [token]);
+  const renew = () => { latest.current = ""; setToken(""); setAttempt((n) => n + 1); };
+  // the check can still be running when the question is sent, or just spent: give it 10 s, less when the widget says it failed (null)
+  const waitToken = async () => { for (let i = 0; i < 50 && latest.current === ""; i++) await new Promise((r) => setTimeout(r, 200)); return latest.current || ""; };
+  const post = async (q, t) => {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: q, turnstile_token: t }),
+      signal: AbortSignal.timeout?.(20000), // a model that hangs must not leave the box waiting for good
+    });
+    return { ok: res.ok, data: await res.json() };
+  };
   const ask = async (e) => {
     e.preventDefault();
     const q = question.trim();
     if (!q || asking) return;
     setAsking(true);
     say("Let me think.", "");
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, turnstile_token: token }),
-      });
-      const data = await res.json();
-      // the first question spends the form's Turnstile token: remount the widget for a fresh one
-      if (data.verified) { setToken(""); setAttempt((n) => n + 1); }
-      if (!res.ok) throw new Error(data.error);
-      say(data.answer);
-      setQuestion("");
-    } catch (err) {
-      say(err.message && !/fetch|JSON/i.test(err.message) ? err.message : "I can't answer right now. Send me a message and I'll reply by email.");
-    } finally {
-      setAsking(false);
-    }
+    const { line, ok } = await askHim(q, { post, token: waitToken, renew, pass: pass.current });
+    say(line);
+    if (ok) setQuestion("");
+    setAsking(false);
   };
 
   const handleChange = (e) => {
@@ -103,9 +106,7 @@ const Contact = ({ leadType, onLeadType }) => {
       showAlertMessage("danger", err.message || "Something went wrong. Please try again.");
     } finally {
       setIsSending(false);
-      // a Turnstile token works once: remount the widget for a fresh one
-      setToken("");
-      setAttempt((n) => n + 1);
+      renew();
     }
   };
 
@@ -153,7 +154,7 @@ const Contact = ({ leadType, onLeadType }) => {
         <form onSubmit={ask}>
           <label htmlFor="ask" className="field-label">Ask me something</label>
           <div className="flex items-center gap-2">
-            <input id="ask" type="text" maxLength={200} autoComplete="off" enterKeyHint="send" className="field-input field-input-focus disabled:opacity-50" placeholder="Where did you study?" value={question} onChange={(e) => setQuestion(e.target.value)} disabled={asking} />
+            <input id="ask" type="text" maxLength={200} autoComplete="off" enterKeyHint="send" className="field-input field-input-focus read-only:opacity-50" placeholder="Where did you study?" value={question} onChange={(e) => setQuestion(e.target.value)} readOnly={asking} aria-busy={asking} />
             <LiquidGlass as="button" type="submit" aria-label="Ask" disabled={asking || !question.trim()} radius={999} blur={10} tint={0.45} tilt={4} className="flex-none mt-2 lg-btn ask-go">
               <Icon icon={Send} size={16} tone="plain" />
             </LiquidGlass>

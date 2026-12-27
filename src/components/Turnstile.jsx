@@ -16,7 +16,7 @@ const Turnstile = ({ onToken }) => {
         callback: (t) => { setFailed(""); onToken(t); },
         "expired-callback": () => onToken(""),
         // Send stays off without a token, so a failed check has to say why
-        "error-callback": (code) => { setFailed(`code ${code}`); onToken(""); return true; },
+        "error-callback": (code) => { setFailed(`code ${code}`); onToken(null); return true; }, // null: the check failed, "" would mean it is still running
       });
     };
     if (window.turnstile) mount();
@@ -25,7 +25,7 @@ const Turnstile = ({ onToken }) => {
       s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
       s.async = true;
       s.onload = mount;
-      s.onerror = () => setFailed("the check was blocked");
+      s.onerror = () => { setFailed("the check was blocked"); onToken(null); };
       document.head.appendChild(s);
     }
     return () => { if (widget !== undefined && window.turnstile) window.turnstile.remove(widget); };

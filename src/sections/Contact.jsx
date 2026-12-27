@@ -109,7 +109,8 @@ const Contact = ({ leadType, onLeadType }) => {
             const b = BRANDS[x.name.toLowerCase()];
             return (
               <LiquidGlass key={x.name} as="a" href={x.href} target="_blank" rel="noopener noreferrer" radius={999} blur={10} tint={0.45} tilt={6} className="lg-btn social">
-                <svg className="run-ring" aria-hidden="true"><rect width="100%" height="100%" rx="999" pathLength="100" /></svg>
+                {/* ry alone, so both corner radii are half the height. A large rx is cut to half the width and half the height apart: an ellipse */}
+                <svg className="run-ring" aria-hidden="true"><rect width="100%" height="100%" ry="50%" pathLength="100" /></svg>
                 {b && (
                   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" className="flex-none">
                     {b.back && <rect x="2" y="2" width="20" height="20" fill="#fff" />}

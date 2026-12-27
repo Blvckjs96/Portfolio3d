@@ -379,16 +379,20 @@ function Jason({ isMobile }) {
     R.now = t;
     if (speech.el) {
       const since = t - R.since[4], n = R.beat[4], done = R.agreed !== undefined && t - R.agreed < 9;
-      const text = n === 0 ? (done ? "It's a deal. I'll read it myself." : "Good to meet you.") : done ? "I'll reply by email." : n === 1 ? "Tell me your idea." : "";
+      // an answer stays up long enough to read: 3.5 s and 75 ms a letter
+      const asked = speech.line && performance.now() - speech.at < 3500 + speech.line.length * 75 ? speech.line : "";
+      const text = asked || (n === 0 ? (done ? "It's a deal. I'll read it myself." : "Good to meet you.") : done ? "I'll reply by email." : n === 1 ? "Tell me your idea." : "");
       let show = here === 4 && !W.walk && text && since > 0.35 ? clamp01(weight(4) * 4 - 3) : 0;
       const size = state.size; v.copy(pos.head).add(scene.position); v.y += 0.40; group.current.localToWorld(v).project(state.camera);
       const top = ((1 - v.y) / 2) * size.height;
-      if (isMobile && show && top > (speech.el.parentElement.querySelector(".contact-form")?.getBoundingClientRect().top ?? 1e6) - 12) show = 0; // the form has scrolled up to him: its fields come first
+      if (isMobile && show && top > (speech.el.parentElement.querySelector(".ask")?.getBoundingClientRect().top ?? 1e6) - 12) show = 0; // the question box has scrolled up to him: the fields come first
       R.say = damp(R.say ?? 0, show && text === speech.el.textContent ? 1 : 0, 9, dt); if (text && R.say < 0.03) speech.el.textContent = text;
       // his mouth goes through the line as the bubble comes up
       R.told = R.say > 0.03 ? (R.told ?? 0) + dt : 0; R.talk = damp(R.talk ?? 0, R.say > 0.5 ? sayOpen(speech.el.textContent, R.told - 0.2) * 0.85 : 0, 30, dt);
       speech.el.style.opacity = R.say; speech.el.style.visibility = R.say > 0.01 ? "visible" : "hidden";
-      speech.el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px, ${top + (1 - R.say) * 8}px) translate(-50%, -100%)`;
+      // a long answer is wider than the room beside his head: it stays on the screen, clear of the words on the left and under the menu
+      const half = speech.el.offsetWidth / 2 + 8, left = isMobile ? 0 : speech.el.parentElement.querySelector(".chapter-text").getBoundingClientRect().right;
+      speech.el.style.transform = `translate(${Math.min(Math.max(((v.x + 1) / 2) * size.width, left + half), size.width - half)}px, ${Math.max(top + (1 - R.say) * 8, speech.el.offsetHeight + 64)}px) translate(-50%, -100%)`;
     }
 
     const at = { L: sceneState.handL, R: sceneState.handR };

@@ -3,6 +3,7 @@ import photo from "../assets/about/jason.jpg";
 import Icon from "../components/Icon";
 import LiquidGlass from "../components/LiquidGlass";
 import { useStage } from "../lib/stage";
+import { profile } from "../constants";
 
 const STEPS = [
   { label: "AI proposes", icon: Sparkles, text: "A draft, a plan or an answer. Nothing has happened yet." },
@@ -21,7 +22,7 @@ const About = () => {
           {/* with 3D on, the photo hangs in the scene as a glass frame */}
           <img src={photo} alt="Jason Nguyen" className={flat ? "mt-5 w-40 rounded-2xl" : "sr-only"} />
           <p className="mt-4 text-neutral-200 text-pretty">
-            Hi, I'm Jason Nguyen, a full-stack developer in Texas. I build web and desktop apps with AI inside them: retrieval over documents, voice and streaming chat. I've been building since 2023.
+            {profile.intro}
           </p>
           <ol className="grid gap-3 mt-5">
             {STEPS.map((s) => (
@@ -32,7 +33,7 @@ const About = () => {
             ))}
           </ol>
           <p className="mt-5 text-sm text-neutral-300 text-pretty">
-            Python, TypeScript and JavaScript across React, Node.js and FastAPI, with PostgreSQL, MongoDB, ChromaDB and Redis behind them.
+            {profile.stack}
           </p>
         </LiquidGlass>
       </div>

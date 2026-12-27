@@ -1,3 +1,16 @@
+// Shown in About and Contact, and given to the character as the facts it may answer from (worker/facts.js)
+export const profile = {
+  intro: "Hi, I'm Jason Nguyen, a full-stack developer in Texas. I build web and desktop apps with AI inside them: retrieval over documents, voice and streaming chat. I've been building since 2023.",
+  stack: "Python, TypeScript and JavaScript across React, Node.js and FastAPI, with PostgreSQL, MongoDB, ChromaDB and Redis behind them.",
+  availability: "I take freelance full-stack projects and I'm open to full-time roles. I work remotely from Texas.",
+  offer: [
+    "Full-stack web apps for small businesses: React, Node.js and PostgreSQL, with JWT authentication and HTTPS.",
+    "AI features inside your product: retrieval over your documents, voice, streaming chat.",
+    "Databases and REST APIs built for performance and mobile screens.",
+  ],
+  steps: ["You send a brief.", "I read it myself and reply by email.", "We agree scope and price directly. There are no automated quotes."],
+};
+
 export const mySocials = [
   {
     name: "Linkedin",

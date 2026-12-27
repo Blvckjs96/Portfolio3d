@@ -13,7 +13,8 @@ let realFetch, outbound;
 
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), "d1-"));
-  proxy = await getPlatformProxy({ configPath: "wrangler.jsonc", persist: { path: dir } });
+  // remoteBindings off: the AI binding would otherwise open a session with Cloudflare, which needs a login CI does not have. The tests give the Worker their own model
+  proxy = await getPlatformProxy({ configPath: "wrangler.jsonc", persist: { path: dir }, remoteBindings: false });
   for (const f of MIGRATIONS) {
     const sql = readFileSync(new URL(`../migrations/${f}`, import.meta.url), "utf8");
     // D1 exec wants one statement per line: collapse each statement.
@@ -155,4 +156,88 @@ test("admin: needs the secret; lists leads; approving sets approved_at", async (
 test("unknown /api path 404; other paths go to assets", async () => {
   assert.equal((await worker.fetch(new Request("https://x.test/api/nope"), env)).status, 404);
   assert.equal(await (await worker.fetch(new Request("https://x.test/"), env)).text(), "asset");
+});
+
+// --- /api/chat: the character answers from the site's facts ---
+let asked;
+const model = (reply) => ({ run: async (name, input) => { asked.push({ name, input }); if (reply instanceof Error) throw reply; return { response: reply }; } });
+const ask = (body, { ip = "1.1.1.1", cookie } = {}) =>
+  worker.fetch(new Request("https://x.test/api/chat", {
+    method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": ip, ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body),
+  }), env);
+const passOf = (res) => (res.headers.get("set-cookie") || "").split(";")[0];
+beforeEach(() => { asked = []; env = { ...env, AI: model("I build full-stack web apps with React and Node.js.") }; });
+
+test("chat: a checked visitor gets the model's answer, and the model is given only the site's facts", async () => {
+  const res = await ask({ question: "What do you build?", turnstile_token: "tok" });
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.answer, "I build full-stack web apps with React and Node.js.");
+  assert.equal(data.verified, true);
+  assert.match(res.headers.get("set-cookie"), /^chat_pass=\d+\.[0-9a-f]{64}; Path=\/api\/chat; Max-Age=1800; HttpOnly; Secure; SameSite=Strict$/);
+  assert.equal(asked.length, 1);
+  const { messages, max_tokens } = asked[0].input;
+  assert.equal(messages[0].role, "system");
+  for (const fact of ["Texas A&M University", "Argo", "SuperINTRO", "I work remotely from Texas."]) assert.ok(messages[0].content.includes(fact), fact);
+  assert.deepEqual(messages[1], { role: "user", content: "What do you build?" });
+  assert.ok(max_tokens <= 100);
+  assert.equal(outbound.length, 0); // nothing is emailed or stored for a question
+  assert.equal(await count(), 0);
+});
+
+test("chat: no check and no pass is refused before the model runs", async () => {
+  assert.equal((await ask({ question: "What do you build?" })).status, 400);
+  env = { ...env, TURNSTILE_SECRET: undefined };
+  assert.equal((await ask({ question: "What do you build?", turnstile_token: "tok" })).status, 400);
+  assert.equal(asked.length, 0);
+});
+
+test("chat: the pass from one check covers later questions from the same address only", async () => {
+  const cookie = passOf(await ask({ question: "Hi?", turnstile_token: "tok" }));
+  const again = await ask({ question: "Where did you study?" }, { cookie });
+  assert.equal(again.status, 200);
+  assert.equal((await again.json()).verified, undefined); // no token was spent this time
+  assert.equal(again.headers.get("set-cookie"), null);
+  assert.equal((await ask({ question: "Hi?" }, { cookie, ip: "9.9.9.9" })).status, 400);
+  const [exp, sig] = cookie.slice("chat_pass=".length).split(".");
+  assert.equal((await ask({ question: "Hi?" }, { cookie: `chat_pass=${Number(exp) + 60000}.${sig}` })).status, 400); // a later expiry needs a new signature
+  assert.equal((await ask({ question: "Hi?" }, { cookie: `chat_pass=${Date.now() - 1}.${sig}` })).status, 400);
+  assert.equal(asked.length, 2);
+});
+
+test("chat: a question must be one short line", async () => {
+  for (const question of ["", "   ", "x".repeat(201), "two\nlines", 5, undefined]) {
+    assert.equal((await ask({ question, turnstile_token: "tok" })).status, 400, String(question).slice(0, 12));
+  }
+  assert.equal(asked.length, 0);
+});
+
+test("chat: 10 questions per window per address, and they do not use up the contact form's limit", async () => {
+  for (let i = 0; i < 10; i++) assert.equal((await ask({ question: "Hi?", turnstile_token: "tok" })).status, 200);
+  assert.equal((await ask({ question: "Hi?", turnstile_token: "tok" })).status, 429);
+  assert.equal((await ask({ question: "Hi?", turnstile_token: "tok" }, { ip: "2.2.2.2" })).status, 200);
+  assert.equal((await post(good)).status, 200);
+});
+
+test("chat: a model that fails or runs out of quota gives a JSON 503, not a made-up answer", async () => {
+  env = { ...env, AI: model(new Error("out of neurons")) };
+  const res = await ask({ question: "Hi?", turnstile_token: "tok" });
+  assert.equal(res.status, 503);
+  assert.ok((await res.json()).error);
+});
+
+test("chat: an answer with a price, or no answer, becomes the send-a-message line; a long one is cut at a sentence", async () => {
+  const said = async (reply) => { env = { ...env, AI: model(reply) }; return (await (await ask({ question: "Hi?", turnstile_token: "tok" })).json()).answer; };
+  const none = "I don't have that here. Send me a message and I'll reply by email.";
+  assert.equal(await said("My rate is $40 per hour."), none);
+  assert.equal(await said("I charge 30 USD hourly."), none);
+  assert.equal(await said("I have 12 years of experience."), none); // 12 is nowhere in the facts
+  assert.equal(await said("It reached 85.72% accuracy with 19 participants in 2025."), "It reached 85.72% accuracy with 19 participants in 2025.");
+  assert.equal(await said(""), none);
+  assert.equal(await said(undefined), none);
+  assert.equal(await said("**I studied** at\nTexas A&M."), "I studied at Texas A&M.");
+  env = { ...env, AI: { run: async () => ({ choices: [{ message: { content: "I work remotely from Texas." } }] }) } }; // the shape granite answers in
+  assert.equal((await (await ask({ question: "Hi?", turnstile_token: "tok" })).json()).answer, "I work remotely from Texas.");
+  const long = await said(`${"I build web apps. ".repeat(20)}`);
+  assert.ok(long.length <= 160 && long.endsWith("."), long);
 });

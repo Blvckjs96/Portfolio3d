@@ -1,27 +1,37 @@
 // One Worker: static assets are served by the platform; this code only handles /api/*.
+import { FACTS, NO_ANSWER, SYSTEM } from "./facts.js";
+
 const LIMIT = 5;
+const CHAT_LIMIT = 10; // questions per address per window
+// Measured on 32 questions: this one made nothing up (it declined 2 it could have answered). The 3B granite-4.0-h-micro
+// costs a twentieth as much but invented details in 3 or 4 of the 32. About 40 neurons a question, so the free 10,000 a day is roughly 250 questions.
+const CHAT_MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct";
+const PASS_MS = 30 * 60 * 1000;
 const WINDOW_MS = 15 * 60 * 1000;
 const LEAD_TYPES = ["job", "client", "other"];
 const STATUSES = ["new", "approved", "replied", "archived"];
 
-const json = (body, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+const json = (body, status = 200, headers = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers } });
 
 const isLine = (v, max) => typeof v === "string" && v.trim().length > 0 && v.length <= max && !/[\r\n]/.test(v);
 const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 
-async function sha256(text) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const sha256 = async (text) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+async function hmac(secret, text) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text)));
 }
 
-// Count this IP's hits in the window and record the new one. Returns true when over the limit.
-async function overLimit(env, ip) {
+// Count this key's hits in the window and record the new one. Returns true when over the limit.
+// The key is an IP for the form and "chat:" + IP for questions, so asking never uses up the form's tries.
+async function overLimit(env, ip, limit = LIMIT) {
   const ipHash = await sha256(ip);
   const now = Date.now();
   await env.DB.prepare("DELETE FROM rate_hits WHERE ts < ?").bind(now - WINDOW_MS).run();
   const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM rate_hits WHERE ip_hash = ?").bind(ipHash).first();
-  if (row.n >= LIMIT) return true;
+  if (row.n >= limit) return true;
   await env.DB.prepare("INSERT INTO rate_hits (ip_hash, ts) VALUES (?, ?)").bind(ipHash, now).run();
   return false;
 }
@@ -110,6 +120,59 @@ async function handleContact(request, env) {
   return json({ success: true });
 }
 
+// One Turnstile check opens 30 minutes of questions: the pass is the expiry signed with the address it was given to.
+async function hasPass(request, env, ip) {
+  const m = (request.headers.get("cookie") || "").match(/(?:^|;\s*)chat_pass=(\d+)\.([0-9a-f]{64})(?:;|$)/);
+  if (!m || !env.TURNSTILE_SECRET || Number(m[1]) < Date.now()) return false;
+  return timingSafeEqual(m[2], await hmac(env.TURNSTILE_SECRET, `${m[1]}.${ip}`));
+}
+
+const MONEY = /[$€£₫]|\b(usd|dollars?|per hour|hourly|\/\s?hr)\b/i;
+const NUMBER = /\d[\d.,]*\d|\d/g;
+const KNOWN = new Set(FACTS.match(NUMBER));
+// What the bubble may show: one plain line. A model can make up a price, a year or a count,
+// so a price never passes and a number passes only when the facts hold that same number.
+function tidy(text) {
+  const t = typeof text === "string" ? text.replace(/[*#`]/g, "").replace(/\s+/g, " ").trim() : "";
+  if (!t || MONEY.test(t) || (t.match(NUMBER) || []).some((n) => !KNOWN.has(n))) return NO_ANSWER;
+  if (t.length <= 160) return t; // what fits over his head in four lines
+  const cut = t.slice(0, 160), end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
+  return end > 40 ? cut.slice(0, end + 1) : `${cut.trimEnd()}…`;
+}
+
+// The character answers one question from the site's facts. Nothing about the question is stored or logged.
+async function handleChat(request, env) {
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  if ((request.headers.get("content-type") || "").split(";")[0] !== "application/json") return json({ error: "Invalid request." }, 415);
+  const raw = await request.text();
+  if (raw.length > 4 * 1024) return json({ error: "Request too large." }, 413);
+  let body;
+  try { body = JSON.parse(raw); } catch { return json({ error: "Invalid request." }, 400); }
+  if (!isLine(body?.question, 200)) return json({ error: "Ask me one short question, up to 200 characters." }, 400);
+
+  if (await overLimit(env, `chat:${ip}`, CHAT_LIMIT)) return json({ error: "That's a lot of questions. Send me a message and I'll reply by email." }, 429);
+
+  let extra = {}, verified;
+  if (!(await hasPass(request, env, ip))) {
+    if (!(await turnstileOk(env, body.turnstile_token, ip))) return json({ error: "The check didn't pass. Reload the page and ask again." }, 400);
+    const exp = Date.now() + PASS_MS;
+    extra = { "set-cookie": `chat_pass=${exp}.${await hmac(env.TURNSTILE_SECRET, `${exp}.${ip}`)}; Path=/api/chat; Max-Age=${PASS_MS / 1000}; HttpOnly; Secure; SameSite=Strict` };
+    verified = true; // the page's token is spent: it fetches a fresh one for the form
+  }
+  try {
+    const out = await env.AI.run(CHAT_MODEL, {
+      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: body.question.trim() }],
+      max_tokens: 60,
+      temperature: 0.2,
+    });
+    // this model answers in the chat-completions shape; older Workers AI models put the text in response
+    return json({ answer: tidy(out?.choices?.[0]?.message?.content ?? out?.response), verified }, 200, extra);
+  } catch (err) {
+    console.error("chat model failed:", err.message); // out of the day's free allowance lands here too
+    return json({ error: "I can't answer right now. Send me a message and I'll reply by email.", verified }, 503, extra);
+  }
+}
+
 async function timingSafeEqual(a, b) {
   const [ha, hb] = await Promise.all([sha256(a), sha256(b)]);
   let diff = 0;
@@ -147,6 +210,12 @@ export default {
       try { return await handleContact(request, env); } catch (err) {
         console.error("contact failed:", err.message);
         return json({ error: "The contact form is unavailable right now." }, 503);
+      }
+    }
+    if (url.pathname === "/api/chat" && request.method === "POST") {
+      try { return await handleChat(request, env); } catch (err) {
+        console.error("chat failed:", err.message);
+        return json({ error: "I can't answer right now. Send me a message and I'll reply by email." }, 503);
       }
     }
     if (url.pathname.startsWith("/api/admin/")) return handleAdmin(request, env, url);

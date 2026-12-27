@@ -12,7 +12,7 @@ import AboutStage from "./AboutStage";
 import TimelineStage from "./TimelineStage";
 import SignalStage from "./SignalStage";
 import Core from "./Core";
-import { AZ, BG, CHAPTERS, STAND, STEP, TEAL, awayFrom, clamp01, frameHero, framePhone, hallCube, lap, phone, sceneState, smooth } from "./shared";
+import { AZ, BG, CHAPTERS, STAND, STEP, TEAL, awayFrom, clamp01, fitScreens, frameHero, framePhone, hallCube, lap, phone, sceneState, smooth } from "./shared";
 
 const ACES = 6; // ToneMappingMode.ACES_FILMIC of postprocessing, which is not a direct dependency
 const UP = new THREE.Vector3(0, 1, 0);
@@ -56,6 +56,7 @@ function Rig({ isMobile }) {
       if (isMobile && picks) sideways ? framePhone(STAND.mobile[3], state.camera.fov, vw, vh, head.offsetTop - 22, vh - 10, Math.max(right(head), right(picks)) + 16) : framePhone(STAND.mobile[3], state.camera.fov, vw, vh, head.offsetTop + head.offsetHeight, picks.offsetTop - 22);
       // how far down the words reach beyond 390x844: short phones, a Dynamic Island or one more line all push the scene the same way
       [[2, "#projects .chapter-pin > *", 0.195], [4, "#contact .chapter-text", 0.26]].forEach(([i, q, usual]) => { const el = document.querySelector(q); M.low[i] = el && !sideways ? THREE.MathUtils.clamp((el.offsetTop + el.offsetHeight) / vh - usual, 0, 0.1) : 0; });
+      M.names = isMobile ? 0 : Math.max(0, ...[...document.querySelectorAll("#projects .pick")].map(right));
       if (card) { const home = card.parentElement; M.card = [card.offsetLeft + card.offsetWidth, home.offsetLeft + home.offsetWidth, card.offsetTop, card.offsetTop + card.offsetHeight]; } // the card's right edge, the page's, the card's top and bottom
     }
     // a chapter holds still while its page is pinned; the camera travels during the screen in between
@@ -89,6 +90,11 @@ function Rig({ isMobile }) {
     P.forEach((p, i) => { looks[i].fromArray(p.look); cams[i].fromArray(p.cam).sub(looks[i]).multiplyScalar(wide).add(looks[i]); });
     // on a narrow desktop window the text card covers more of the frame: look further left, so he stays beside it
     if (!isMobile) [0, 8, 0, 0, 4].forEach((k, i) => { cams[i].x -= (wide - 1) * k; looks[i].x -= (wide - 1) * k; });
+    if (M.names) {
+      // Projects: the name buttons keep their size while the scene shrinks with the window, so the scene steps back a little more and moves right of them
+      const fit = fitScreens(vw, vh, M.names), d = cams[2].distanceTo(looks[2]) / fit.s, x = (fit.right * d * 2 * Math.tan((state.camera.fov * Math.PI) / 360)) / vh;
+      cams[2].sub(looks[2]).multiplyScalar(1 / fit.s).add(looks[2]); cams[2].x -= x; looks[2].x -= x;
+    }
     if (isMobile) {
       const { D, y: y0, aside } = frameHero(M.card, vw, vh); M.aside = aside;
       looks[0].y = y0; cams[0].y = y0 + 0.7; cams[0].z = looks[0].z + D;

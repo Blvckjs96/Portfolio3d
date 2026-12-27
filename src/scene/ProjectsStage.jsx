@@ -9,7 +9,7 @@ import { CORE, DISPLAY, clamp01, glide, MONO, TEAL_GLOW, faceUniforms, feed, pow
 
 const W = 4.1, H = 2.9;
 // a place of its own for every screen, in the room the page leaves free around him. f is the side a stack leans to there, away from its neighbours
-const DESKTOP = [{ p: [-7.0, 6.6, 10.6], r: 0.24, s: 0.95 }, { p: [1.0, 8.1, 9.2], r: -0.04, s: 1.04, f: -1 }, { p: [5.4, 7.2, 10.4], r: -0.34, s: 0.9, f: -1 }, { p: [5.1, 3.8, 10.9], r: -0.34, s: 0.9, f: -1 }, { p: [-7.2, 3.1, 11.0], r: 0.24, s: 0.9 }, { p: [1.2, 1.15, 11.6], r: -0.1, s: 0.85, f: -1 }];
+const DESKTOP = [{ p: [-7.0, 6.6, 10.6], r: 0.24, s: 0.95 }, { p: [1.0, 8.1, 9.2], r: -0.04, s: 1.04, f: -1 }, { p: [5.4, 7.2, 10.4], r: -0.34, s: 0.9, f: -1 }, { p: [5.1, 3.8, 10.9], r: -0.34, s: 0.9, f: -1 }, { p: [-7.05, 3.1, 11.0], r: 0.24, s: 0.9 }, { p: [1.2, 1.15, 11.6], r: -0.1, s: 0.85, f: -1 }];
 const MOBILE = [{ p: [-5.15, 10.2, 10.8], r: 0.2, s: 0.82, f: -1 }, { p: [-1.25, 9.5, 11.1], r: -0.2, s: 0.82 }, { p: [-1.45, 2.25, 13.6], r: -0.16, s: 0.82, f: -1 }, { p: [-5.75, 6.4, 10.8], r: 0.2, s: 0.72 }];
 // more projects than places: the rest stand behind a placed one, each a step up and to the side, so one corner of it shows, with its icon.
 // Pointing at one brings it to the front: it slides out from under the others and settles on top. Each keeps its own place across and only

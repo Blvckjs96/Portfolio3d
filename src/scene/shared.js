@@ -82,6 +82,13 @@ export const sceneState = {
   jason: new THREE.Vector3(-4.7, 0, 12), handR: new THREE.Vector3(), handL: new THREE.Vector3(), // world
 };
 // the ring is closed: from the last chapter to the first is one step as well
+// The spring his hips ride on, 18 a second and critically damped, moved on by one frame: returns where it is and how fast.
+// It is taken in steps of 17 ms at most. With two steps to every frame it ran away once frames took 92 ms, and he sank through the floor
+export const ride = (x, v, want, dt) => {
+  const n = Math.max(2, Math.ceil(dt / 0.017)), h = dt / n;
+  for (let i = 0; i < n; i++) { v += (324 * (want - x) - 36 * v) * h; x += v * h; }
+  return [x, v];
+};
 export const lap = (n) => ((n % CHAPTERS.length) + CHAPTERS.length) % CHAPTERS.length;
 export const awayFrom = (i) => { const d = Math.abs(sceneState.t - i); return Math.min(d, CHAPTERS.length - d); };
 export const weight = (i) => smooth(clamp01(1 - awayFrom(i) * 1.7));
@@ -99,6 +106,14 @@ export function traffic(time, n, only = -1) {
 // one box's beam, driven by the traffic above
 export function feed(u, flow, i, chapter) {
   const mine = flow.target === i; u.show.value = weight(chapter); u.on.value = mine ? flow.on : 0; u.head.value = mine ? flow.head : 2;
+}
+
+// Projects on a desktop window too narrow for the name buttons and the screens side by side. Framed at 1440x900 the screens reach 465 px
+// to the left of the middle and 682 px to the right, 712 once the camera has stepped back for a narrow window. Says how much smaller the scene must get and how far right it must move, in px,
+// for the first screen to clear the names (their right edge, in px) and the last one to stay on the page
+export function fitScreens(vw, vh, names) {
+  const k = Math.min(vw / 1440, vh / 900), left = names + 22, s = Math.min(1, (vw - 12 - left) / (1177 * k));
+  return vw / 2 - 465 * k >= left ? { s: 1, right: 0 } : { s, right: left - vw / 2 + 465 * k * s };
 }
 
 // the place a project's screen takes, and how far back it stands there: the first n get a place each, the rest stand behind, filling from the last place back

@@ -4,7 +4,7 @@ import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { AZ, STAND, STEP, UNIT, awayFrom, clamp01, lap, sceneState, smooth, weight } from "./shared";
+import { AZ, STAND, STEP, UNIT, awayFrom, clamp01, lap, ride, sceneState, smooth, weight } from "./shared";
 import { ACTS, AT, MORPHS, OPEN, POINTING, RATE, RELAXED, SIZE, SUBJECTS, SWIPE, clipTime, loadMotion, sample, swipe } from "./acting";
 import { addTalk, paintMouth, sayOpen } from "./mouth";
 import Visitor from "./Visitor";
@@ -347,7 +347,7 @@ function Jason({ isMobile }) {
     const want_y = tall(0.9945), cap = tall(0.9995);
     if (want_y < 5) {
       R.rise ??= want_y; R.riseV ??= 0;
-      for (let n = 0; n < 2; n++) { R.riseV += (324 * (want_y - R.rise) - 36 * R.riseV) * (dt / 2); R.rise += R.riseV * (dt / 2); }
+      [R.rise, R.riseV] = ride(R.rise, R.riseV, want_y, dt);
       if (R.rise > cap) { R.riseV = Math.min(R.riseV, (cap - (R.cap ?? cap)) / Math.max(dt, 0.004)); R.rise = cap; } // a planted leg is never stretched past its length
     }
     R.cap = cap < 5 ? cap : undefined;

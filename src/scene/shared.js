@@ -101,6 +101,14 @@ export function feed(u, flow, i, chapter) {
   const mine = flow.target === i; u.show.value = weight(chapter); u.on.value = mine ? flow.on : 0; u.head.value = mine ? flow.head : 2;
 }
 
+// Projects on a desktop window too narrow for the name buttons and the screens side by side. Framed at 1440x900 the screens reach 465 px
+// to the left of the middle and 682 px to the right, 712 once the camera has stepped back for a narrow window. Says how much smaller the scene must get and how far right it must move, in px,
+// for the first screen to clear the names (their right edge, in px) and the last one to stay on the page
+export function fitScreens(vw, vh, names) {
+  const k = Math.min(vw / 1440, vh / 900), left = names + 22, s = Math.min(1, (vw - 12 - left) / (1177 * k));
+  return vw / 2 - 465 * k >= left ? { s: 1, right: 0 } : { s, right: left - vw / 2 + 465 * k * s };
+}
+
 // the place a project's screen takes, and how far back it stands there: the first n get a place each, the rest stand behind, filling from the last place back
 export const seat = (i, n) => (i < n ? [i, 0] : [n - 1 - ((i - n) % n), 1 + Math.floor((i - n) / n)]);
 

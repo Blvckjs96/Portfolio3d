@@ -20,10 +20,10 @@ export default defineConfig({
   plugins: [requireTurnstileKey, react(), tailwindcss()],
   server: {
     proxy: {
-      "/api": "http://localhost:3000",
+      "/api": "http://localhost:8787",
     },
     watch: {
-      ignored: ['**/.env', '**/.env.*', '**/server.js'],
+      ignored: ['**/.env', '**/.env.*'],
     },
   },
   optimizeDeps: {

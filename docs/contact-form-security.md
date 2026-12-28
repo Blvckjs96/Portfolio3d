@@ -68,6 +68,7 @@ Every static file is served with a Content-Security-Policy, HSTS, `X-Content-Typ
 - The cookie from one check works for the same IP only. A changed expiry or an expired cookie is refused.
 - The eleventh question from one IP inside the window gets `429`, and the form's own limit is untouched.
 - An answer with a price, or with a number, name or link the facts do not hold, is replaced by the fixed line. So is an answer that is not built from the site's words.
+- A short correct answer is kept: "19 participants." and "Texas." pass. A reply with none of the site's words or numbers, such as "Yes." or "Sure.", is replaced.
 - "Are you an AI?" gets the fixed line and the model is not asked.
 
 ## What it does not do yet

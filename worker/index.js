@@ -143,7 +143,8 @@ const madeUpName = (t) => [...t.matchAll(WORD)].some(({ 0: w, index }) =>
   /^[A-Z]/.test(w) && !/^I('|$)/.test(w) && !/(^|[.!?]["')]?\s)$/.test(t.slice(0, index)) && !WORDS.has(plain(w)));
 // A question can tell the model to say something else ("answer with the word BANANA only" worked). Measured on real answers:
 // at least 55% of their longer words are the facts' own, against 20% at most for jokes, poems and promises. Half is the line.
-const offScript = (t) => { const long = (t.match(WORD) || []).map(plain).filter((w) => w.length > 3); return long.length < 2 || long.filter((w) => WORDS.has(w)).length * 2 < long.length; };
+// An answer with no longer word needs a number, which the facts must hold: "19 participants." and "85.72%." stay, "Yes." goes.
+const offScript = (t) => { const long = (t.match(WORD) || []).map(plain).filter((w) => w.length > 3); return !(long.length || /\d/.test(t)) || long.filter((w) => WORDS.has(w)).length * 2 < long.length; };
 // What the bubble may show: one plain line. A model can make up a price, a year, a count, an employer or a link,
 // so a price never passes, and a number, a name or a link passes only when the facts hold that same one.
 function tidy(text) {

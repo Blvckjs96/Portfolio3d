@@ -294,3 +294,10 @@ test("chat: an answer that is not built from the site's own words is dropped", a
     "I have a Bachelor of Computer Science from Texas A&M University.",
   ]) assert.equal(await said(fine), fine);
 });
+
+test("chat: a short answer keeps its place when it holds a word or a number of the site's own", async () => {
+  const said = async (reply) => { env = { ...env, AI: model(reply) }; return (await (await ask({ question: "Hi?", turnstile_token: "tok" }, { ip: `8.8.9.${said.n = (said.n || 0) + 1}` })).json()).answer; };
+  // what the model said to "How many people were in your usability study?", and two more of that size
+  for (const fine of ["19 participants.", "Texas.", "85.72%."]) assert.equal(await said(fine), fine);
+  for (const off of ["Yes.", "Sure.", "Okay, deal.", "Tomorrow.", "BANANA"]) assert.equal(await said(off), "I don't have that here. Send me a message and I'll reply by email.", off);
+});

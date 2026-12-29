@@ -110,7 +110,7 @@ Reach out through the [contact form](https://jasonngdev.com/#contact). I read ev
 
 ## Cloudflare Worker
 
-Production runs on Cloudflare at [jasonngdev.com](https://jasonngdev.com): one Worker (`worker/`) serves the built site and `/api/*`, with a D1 database for leads. `server.js` is the earlier Render server and no longer serves the site.
+Production runs on Cloudflare at [jasonngdev.com](https://jasonngdev.com): one Worker (`worker/`) serves the built site and `/api/*`, with a D1 database for leads.
 
 ```bash
 npm run worker:migrate          # create the local D1 tables (.wrangler/ is local state)

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
 import { Bloom, BrightnessContrast, EffectComposer, ToneMapping, Vignette } from "@react-three/postprocessing";
@@ -12,7 +12,7 @@ import AboutStage from "./AboutStage";
 import TimelineStage from "./TimelineStage";
 import SignalStage from "./SignalStage";
 import Core from "./Core";
-import { AZ, BG, CHAPTERS, START, STAND, STEP, TEAL, awayFrom, clamp01, drop, fitScreens, frameHero, framePhone, hallCube, lap, phone, quality, sceneState, smooth } from "./shared";
+import { AZ, BG, CHAPTERS, START, STAND, STEP, TEAL, awayFrom, clamp01, drop, fitScreens, frameHero, framePhone, hallCube, lap, phone, quality, sceneState, smooth, warmUp } from "./shared";
 
 const ACES = 6; // ToneMappingMode.ACES_FILMIC of postprocessing, which is not a direct dependency
 const UP = new THREE.Vector3(0, 1, 0);
@@ -162,7 +162,9 @@ function Probe({ actors }) {
 }
 
 // Nothing here is ever hidden, moved aside or scaled by the scroll: look back and the last chapter is still standing there.
-function Chapters({ isMobile, mirror }) {
+// memo: a shader material is given its shader as a new object on every render, so r3f builds the material again and three compiles that shader again.
+// When only the quality step, the tab's visibility or the warm-up changed, nothing in here has, and it must not render.
+const Chapters = memo(function Chapters({ isMobile, mirror }) {
   const actors = useRef();
   return (
     <>
@@ -178,12 +180,18 @@ function Chapters({ isMobile, mirror }) {
       <Probe actors={actors} />
     </>
   );
-}
+});
 
-// Every chapter's shaders are built once at the start, so no chapter stutters when it first appears.
-function Warm() {
+// Every chapter's shaders are built before the first frame, so neither the start nor a chapter's first appearance makes the page stand still.
+// They are built for a buffer, not for the screen: the scene is only ever drawn into buffers (effects, mirror, refraction), and a shader built for the screen is a different one that nothing here uses.
+// The browser builds them off the main thread. A frame drawn before they are done waits for each one, so no frame is drawn until they are.
+function Warm({ onWarm }) {
   const { gl, scene, camera } = useThree();
-  useEffect(() => { gl.compile(scene, camera); /* not compileAsync: it polls materials that may be gone by then, and throws */ }, [gl, scene, camera]);
+  useEffect(() => warmUp({
+    build: () => { const buffer = new THREE.WebGLRenderTarget(1, 1); gl.setRenderTarget(buffer); gl.compile(scene, camera); gl.setRenderTarget(null); buffer.dispose(); },
+    programs: () => gl.info.programs, // not compileAsync: it polls materials that may be gone by then, and throws
+    done: () => onWarm(true),
+  }), [gl, scene, camera, onWarm]);
   return null;
 }
 
@@ -200,6 +208,7 @@ export default function World({ isMobile, onReady }) {
   const [step, setStep] = useState(START);
   const q = quality(step.tier);
   useEffect(() => setStage({ lean: q.lean }), [q.lean]);
+  const [warm, setWarm] = useState(false);
   const [visible, setVisible] = useState(true);
   useEffect(() => {
     const f = () => setVisible(!document.hidden);
@@ -209,7 +218,7 @@ export default function World({ isMobile, onReady }) {
   return (
     <Canvas
       dpr={q.dpr}
-      frameloop={visible ? "always" : "never"}
+      frameloop={visible && warm ? "always" : "never"}
       camera={{ fov: isMobile ? 55 : 38, near: 0.3, far: 180, position: [0, 6.2, 29] }}
       gl={{ antialias: false, preserveDrawingBuffer: true, /* the page's glass reads this canvas */ powerPreference: "high-performance" }}
       eventSource={document.documentElement}
@@ -233,7 +242,7 @@ export default function World({ isMobile, onReady }) {
       <Rig isMobile={isMobile} />
       <Lens lean={q.lean} />
       <Chapters isMobile={isMobile} mirror={q.mirror} />
-      <Warm />
+      <Warm onWarm={setWarm} />
       <EffectComposer multisampling={q.samples} disableNormalPass>
         <Bloom intensity={0.75} luminanceThreshold={1} luminanceSmoothing={0.15} mipmapBlur />
         <Vignette darkness={0.55} offset={0.3} />

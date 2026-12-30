@@ -110,6 +110,24 @@ export const drop = ({ tier, fps: before, idle }, fps) => {
   return { tier: idle > 1 ? tier : Math.max(0, tier - (fps < 30 ? 2 : 1)), fps, idle };
 };
 
+// The scene's shaders, built before its first frame without making the page stand still (Warm in World.jsx says why).
+// One short task at a time: ask for them all, wait until the browser has built them off the main thread, then read what each one takes in. Returns what stops it.
+export const warmUp = ({ build, programs, done, now = () => performance.now(), later = setTimeout, cancel = clearTimeout }) => {
+  let t0 = null, built = false, i = 0, id;
+  const step = () => {
+    const t = now(), list = programs(), again = (ms) => { id = later(step, ms); };
+    if (t0 === null) { t0 = t; build(); return again(16); }
+    // After 5 s it goes on anyway: a driver that never reports "done" must not leave the hall empty.
+    if (!built && !(built = t - t0 > 5000 || list.every((p) => p.isReady()))) return again(16);
+    // Reading what a finished shader takes in is hundreds of calls for each one: a short task of them at a time, not all of them inside the first frame.
+    // The clock is read after the work, so every task finishes at least one shader however slow the device is.
+    while (i < list.length) { list[i].getUniforms(); list[i++].getAttributes(); if (now() - t > 24) return again(0); }
+    done();
+  };
+  id = later(step, 0);
+  return () => cancel(id);
+};
+
 // The core gathers light and projects one of n boxes after another; a choice (only) is projected at once. Seconds into the round:
 const ROUND = 4.6;
 export function traffic(time, n, only = -1) {

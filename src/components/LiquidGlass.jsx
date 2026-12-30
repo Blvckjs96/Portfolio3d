@@ -1,10 +1,11 @@
 import { useRef } from "react";
 import { motion, useMotionValue, useSpring } from "framer-motion";
 import { GlassLayer } from "../lib/liquid-glass/glass-layer";
+import { useStage } from "../lib/stage";
 
 // Glass for everything on the page itself. The lens is github.com/bilalgursen/liquid-glass (MIT, copied
 // verbatim, licence beside it): one WebGL2 renderer draws every surface and bends the live scene behind it.
-// Frost and tint are ours, set so text stays readable while the hall moves. Without WebGL2, .lg-body blurs in CSS.
+// Frost and tint are ours, set so text stays readable while the hall moves. Without WebGL2, or on a device the scene is too much for, .lg-body blurs in CSS.
 // The rim bends, the face only frosts: bend depth and curve are the library's own card values.
 const OPTICS = {
   tintColor: "#06151a", borderColor: "#c8fbff", borderAlpha: 0.42, borderWidth: 0.95,
@@ -16,6 +17,7 @@ export default function LiquidGlass({
   as = "div", className = "", style, radius = 24, tilt = 6, blur = 18, tint = 0.62, float = false, contentClassName = "", children, ...rest
 }) {
   const ref = useRef(null);
+  const lean = useStage("lean");
   const rx = useSpring(useMotionValue(0), { stiffness: 140, damping: 16 });
   const ry = useSpring(useMotionValue(0), { stiffness: 140, damping: 16 });
   const onMove = (e) => {
@@ -41,7 +43,7 @@ export default function LiquidGlass({
       onPointerLeave={onLeave}
       {...rest}
     >
-      <GlassLayer material="clear" live swell={false} blur={blur} tint={tint} optics={OPTICS} />
+      <GlassLayer disabled={lean} material="clear" live swell={false} blur={blur} tint={tint} optics={OPTICS} />
       <span className="lg-body" aria-hidden="true" />
       <span className="lg-glare" aria-hidden="true" />
       <span className={`lg-content ${contentClassName}`}>{children}</span>

@@ -97,6 +97,19 @@ export const power = (i) => 0.22 + 0.78 * weight(i);
 // what the hall looks like from the core, filmed once (Probe in World); every polished thing reflects it
 export const hallCube = { value: null };
 
+// What a slow device gives up, one step at a time, the least visible first. 4: everything.
+// 3: the page's glass is plain CSS blur (the lens repaints the page behind every pane on each frame: half a frame's script time), and the scene's glass bends a smaller picture.
+// 2: one canvas pixel for each CSS pixel. 1: no antialiasing, no floor mirror. 0: three quarters of the pixels each way.
+export const TOP = 4;
+export const quality = (tier) => ({ lean: tier < TOP, dpr: tier > 2 ? [1, 1.5] : tier > 0 ? 1 : 0.75, samples: tier > 1 ? 4 : 0, mirror: tier > 1 });
+// Far below a smooth picture it gives up two steps at once. A step that buys less than a tenth more frames points at a limit set elsewhere
+// (a phone saving its battery draws 30 a second whatever the scene costs): after two of those in a row it keeps what is left.
+export const START = { tier: TOP, fps: 0, idle: 0 };
+export const drop = ({ tier, fps: before, idle }, fps) => {
+  idle = before && fps < before * 1.1 ? idle + 1 : 0;
+  return { tier: idle > 1 ? tier : Math.max(0, tier - (fps < 30 ? 2 : 1)), fps, idle };
+};
+
 // The core gathers light and projects one of n boxes after another; a choice (only) is projected at once. Seconds into the round:
 const ROUND = 4.6;
 export function traffic(time, n, only = -1) {

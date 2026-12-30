@@ -5,14 +5,14 @@ import { Bloom, BrightnessContrast, EffectComposer, ToneMapping, Vignette } from
 import * as THREE from "three";
 import Jason from "./Jason";
 import Hall from "./Hall";
-import { getStage } from "../lib/stage";
+import { getStage, setStage } from "../lib/stage";
 import HeroStage from "./HeroStage";
 import ProjectsStage from "./ProjectsStage";
 import AboutStage from "./AboutStage";
 import TimelineStage from "./TimelineStage";
 import SignalStage from "./SignalStage";
 import Core from "./Core";
-import { AZ, BG, CHAPTERS, STAND, STEP, TEAL, awayFrom, clamp01, fitScreens, frameHero, framePhone, hallCube, lap, phone, sceneState, smooth } from "./shared";
+import { AZ, BG, CHAPTERS, START, STAND, STEP, TEAL, awayFrom, clamp01, drop, fitScreens, frameHero, framePhone, hallCube, lap, phone, quality, sceneState, smooth } from "./shared";
 
 const ACES = 6; // ToneMappingMode.ACES_FILMIC of postprocessing, which is not a direct dependency
 const UP = new THREE.Vector3(0, 1, 0);
@@ -188,14 +188,18 @@ function Warm() {
 }
 
 // Glass sits on layer 1: the lens sees it, the floor mirror does not (it would cost a second refraction pass).
-function Lens() {
-  const { camera, raycaster } = useThree();
+// On a slow device it bends a half-size picture of the hall: that extra pass then fills a quarter of the pixels, and only the crystal behind the shield turns a little softer.
+function Lens({ lean }) {
+  const { camera, raycaster, gl } = useThree();
   useEffect(() => { camera.layers.enable(1); raycaster.layers.enable(1); }, [camera, raycaster]);
+  useEffect(() => { gl.transmissionResolutionScale = lean ? 0.5 : 1; }, [gl, lean]);
   return null;
 }
 
 export default function World({ isMobile, onReady }) {
-  const [tier, setTier] = useState(2);
+  const [step, setStep] = useState(START);
+  const q = quality(step.tier);
+  useEffect(() => setStage({ lean: q.lean }), [q.lean]);
   const [visible, setVisible] = useState(true);
   useEffect(() => {
     const f = () => setVisible(!document.hidden);
@@ -204,7 +208,7 @@ export default function World({ isMobile, onReady }) {
   }, []);
   return (
     <Canvas
-      dpr={[1, tier >= 2 ? 1.5 : 1]}
+      dpr={q.dpr}
       frameloop={visible ? "always" : "never"}
       camera={{ fov: isMobile ? 55 : 38, near: 0.3, far: 180, position: [0, 6.2, 29] }}
       gl={{ antialias: false, preserveDrawingBuffer: true, /* the page's glass reads this canvas */ powerPreference: "high-performance" }}
@@ -212,7 +216,9 @@ export default function World({ isMobile, onReady }) {
       eventPrefix="client"
       onCreated={onReady}
     >
-      <PerformanceMonitor onDecline={() => setTier((t) => Math.max(0, t - 1))} />
+      {/* drei alone waits for under 40 a second over 2.5 s: a picture at 45 to 54 a second stutters and would stay as it is.
+          It counts one frame too many in each sample: 57 here is 54 on screen, three half seconds in a row. */}
+      <PerformanceMonitor ms={500} iterations={3} bounds={(hz) => (hz > 100 ? [60, 100] : [57, 60])} onDecline={({ fps }) => setStep((s) => drop(s, fps))} />
       <fogExp2 attach="fog" args={[BG, 0.012]} />
       <color attach="background" args={[BG]} />
       <ambientLight intensity={0.18} />
@@ -225,10 +231,10 @@ export default function World({ isMobile, onReady }) {
         <Lightformer form="rect" intensity={3} position={[-4, 5, 5]} rotation-x={Math.PI / 3} scale={[6, 1.2, 1]} color="#ffffff" />
       </Environment>
       <Rig isMobile={isMobile} />
-      <Lens />
-      <Chapters isMobile={isMobile} mirror={tier > 0} />
+      <Lens lean={q.lean} />
+      <Chapters isMobile={isMobile} mirror={q.mirror} />
       <Warm />
-      <EffectComposer multisampling={tier >= 1 ? 4 : 0} disableNormalPass>
+      <EffectComposer multisampling={q.samples} disableNormalPass>
         <Bloom intensity={0.75} luminanceThreshold={1} luminanceSmoothing={0.15} mipmapBlur />
         <Vignette darkness={0.55} offset={0.3} />
         <ToneMapping mode={ACES} />

@@ -37,7 +37,7 @@ const Experience = () => {
               <LiquidGlass as="button" type="button" radius={999} blur={12} className="pick" data-on={!flat && year === i} aria-pressed={year === i} aria-controls={`exp-detail-${i}`} onClick={() => go(i)}>
                 <span className="font-mono text-aqua">{e.year}</span><span>{e.job.replace(" (CTO)", "").replace(" University", "")}</span>
               </LiquidGlass>
-              {flat && <div className="mt-2 mb-4"><p>{e.title}, {e.job}. {e.date}</p><Details item={e} /></div>}
+              {flat && <div id={`exp-detail-${i}`} className="mt-2 mb-4"><p>{e.title}, {e.job}. {e.date}</p><Details item={e} /></div>}
             </li>
           ))}
         </ul>

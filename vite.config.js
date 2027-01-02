@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from "@tailwindcss/vite"
+import { personLd, staticPage } from './tools/static-page.js'
 
 // Without the key the contact form has no Turnstile widget and the Worker rejects every message.
 const requireTurnstileKey = {
@@ -16,8 +17,18 @@ const requireTurnstileKey = {
   },
 }
 
+// index.html gets the page's words and who it is about, for crawlers that run no JavaScript (tools/static-page.js).
+const staticContent = {
+  name: 'static-content',
+  transformIndexHtml: (html) => ({
+    html: html.replace('<div id="root"></div>', `<div id="root">${staticPage()}</div>`),
+    // "<" is escaped so no value can close the script element
+    tags: [{ tag: 'script', attrs: { type: 'application/ld+json' }, children: JSON.stringify(personLd()).replace(/</g, '\\u003c'), injectTo: 'head' }],
+  }),
+}
+
 export default defineConfig({
-  plugins: [requireTurnstileKey, react(), tailwindcss()],
+  plugins: [requireTurnstileKey, staticContent, react(), tailwindcss()],
   server: {
     proxy: {
       "/api": "http://localhost:8787",

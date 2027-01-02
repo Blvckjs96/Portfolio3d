@@ -85,7 +85,9 @@ const Projects = () => {
                       <LiquidGlass as="button" type="button" radius={999} blur={12} className="pick" aria-haspopup="dialog" onClick={() => setStage({ project: i })}>
                         <Icon icon={iconOf(p)} size={18} /><span>{shortName(p.title)}</span>
                       </LiquidGlass>
-                      {flat && <p className="mt-2 text-sm text-neutral-300">{p.summary}</p>}
+                      {/* with 3D on these words are on the project's screen and in its case study: here they are for screen readers and search engines */}
+                      <p className={flat ? "mt-2 text-sm text-neutral-300" : "sr-only"}>{p.summary}</p>
+                      <ul className="sr-only">{p.points.map((t) => <li key={t}>{t}</li>)}</ul>
                     </li>
                   );
                 })}

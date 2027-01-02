@@ -3,8 +3,9 @@ import { hasWebGL } from "./webgl";
 
 // What the page and the canvas both need to know. No three.js in here, so sections stay light.
 // flat: no 3D on this device, or the visitor asked the system for less motion. The page carries everything.
-// lean: the scene runs too slowly here, so the page's glass is its CSS look (quality in scene/shared.js).
-let state = { flat: !hasWebGL() || window.matchMedia("(prefers-reduced-motion: reduce)").matches, lean: false, project: -1, year: 0 };
+// lean: the scene runs too slowly here (quality in scene/shared.js) or there is no GPU, so the page's glass is its CSS look. The lens is WebGL too.
+const gpu = hasWebGL();
+let state = { flat: !gpu || window.matchMedia("(prefers-reduced-motion: reduce)").matches, lean: !gpu, project: -1, year: 0 };
 const subs = new Set();
 export const getStage = () => state;
 export const setStage = (patch) => { state = { ...state, ...patch }; subs.forEach((f) => f()); };

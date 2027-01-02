@@ -7,8 +7,8 @@
     <link rel="preload" href="/fonts/inter-400-600.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/space-grotesk-600.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/jetbrains-mono-500.woff2" as="font" type="font/woff2" crossorigin />
-    <title>Jason Nguyen: full-stack developer building AI that asks before it acts</title>
-    <meta name="description" content="Jason Nguyen is a full-stack developer in Texas building web and desktop apps with AI inside them: retrieval over documents, voice and streaming chat. AI proposes, a person decides, then the software acts." />
+    <title>Jason Nguyen: full-stack developer building AI apps</title>
+    <meta name="description" content="Full-stack developer in Texas building web and desktop apps with AI inside: RAG, voice and streaming chat. AI proposes, a person decides, software acts." />
     <meta name="theme-color" content="#101314" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Jason Nguyen: full-stack developer building AI that asks before it acts" />
@@ -20,8 +20,13 @@
     <meta property="og:image:alt" content="Jason Nguyen's portfolio: a 3D character beside the headline 'Full-stack developer building AI that asks before it acts.'" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://jasonngdev.com/" />
+    <!-- Google Search Console reads this to confirm who owns the site. It is public by design; removing it drops the verification. -->
+    <meta name="google-site-verification" content="UsFBVi01UiDRHDlZ2u1aRqMFlAzD2lzGVPaF3EKKOaM" />
     <!-- React hoists the glass library's "components" layer to the top of head, so ours is called "site" and ordered here -->
     <style>@layer theme, base, site, utilities;</style>
+    <!-- The build writes the page's words into #root for readers without JavaScript (tools/static-page.js). With scripts on they stay hidden until React replaces them. -->
+    <style>[data-static] { display: none; max-width: 44rem; margin: 0 auto; padding: 2rem 1.25rem; color: #e5e5e5; line-height: 1.6; } [data-static] :is(h1, h2, h3) { margin-top: 1.5em; font-weight: 600; } [data-static] a { color: inherit; text-decoration: underline; }</style>
+    <noscript><style>[data-static] { display: block; }</style></noscript>
   </head>
   <body>
     <div id="root"></div>
